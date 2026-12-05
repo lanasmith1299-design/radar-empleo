@@ -846,14 +846,14 @@ const ACT={
   selJob(el){ S.selJob=el.dataset.id; render(); if(window.innerWidth<=980){ const a=$('article.card'); if(a) a.scrollIntoView({block:'start'}); } },
   async compartirTodas(){
     const V=vacantesCompartibles(); if(!V.length){ toast('No hay vacantes destacadas para compartir.'); return; }
-    const texto='VACANTES REMOTAS DESTACADAS PARA LA COMUNIDAD ('+V.length+')\n\n'+V.map((v,i)=>(i+1)+'. '+textoVacanteCompartible(v)).join('\n\n');
+    const texto='VACANTES REMOTAS DESTACADAS PARA LA COMUNIDAD ('+V.length+')\n\n'+V.map(v=>'• '+textoVacanteCompartible(v)).join('\n\n');
     await compartirTexto('Vacantes remotas destacadas ('+V.length+')',texto);
   },
   async compartirCategoria(el){
     const tipo=el.dataset.id, etiquetas={verificada:'VACANTES VERIFICADAS',pendiente:'VACANTES PENDIENTES',mejor:'VACANTES DE MEJOR ENCAJE',dudas:'VACANTES CON DATOS POR CONFIRMAR'};
     let J=S.jobs.filter(j=>tipo==='verificada'?j.estado==='verificada':tipo==='pendiente'?j.estado==='pendiente':tipo==='mejor'?j.estado==='pendiente'&&j.auto==='cumple'&&(j.prioridad||9)<=2:tipo==='dudas'?j.estado==='pendiente'&&j.auto==='revisar':false);
     J=J.filter(j=>safeUrl(j.url)); if(!J.length){toast('No hay vacantes con enlace en esta categoría.');return;}
-    const texto=etiquetas[tipo]+' ('+J.length+')\\n\\n'+J.map((j,i)=>{const url=safeUrl(j.url);return (i+1)+'. '+(j.puesto||'Vacante')+(j.empresa?' — '+j.empresa:'')+(j.ubicacion?'\\n'+j.ubicacion:'')+'\\n'+url;}).join('\\n\\n');
+    const texto=etiquetas[tipo]+' ('+J.length+')\n\n'+J.map(j=>'• '+(j.puesto||'Vacante')+(j.empresa?' — '+j.empresa:'')+(j.ubicacion?'\n  Ubicación: '+j.ubicacion:'')+'\n  '+safeUrl(j.url)).join('\n\n');
     await compartirTexto(etiquetas[tipo],texto);
   },
   async compartirVacante(el){
