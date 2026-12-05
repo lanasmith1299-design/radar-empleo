@@ -119,6 +119,20 @@
       "taking calls"
     ],
     "max_busquedas": 33,
+    "busquedas_compartir": [
+      "consultative sales",
+      "technical upselling",
+      "inbound sales",
+      "outbound sales",
+      "customer retention",
+      "churn reduction",
+      "collections",
+      "account reconciliation",
+      "smart home security",
+      "broadband cable VoIP",
+      "objection handling closing",
+      "CRM enterprise telephony"
+    ],
     "pago_experto_hora": 40,
     "idiomas_no_titulo": [
       "kinyarwanda",
@@ -931,3 +945,4 @@
     }
   }
 }
+
