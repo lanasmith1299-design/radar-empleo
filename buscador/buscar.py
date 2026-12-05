@@ -731,6 +731,11 @@ def main():
             if i < len(lista_p) and lista_p[i] not in busquedas:
                 busquedas.append(lista_p[i])
     busquedas = busquedas[:comunes.get("max_busquedas", 26)]
+    # Búsquedas adicionales para el panel de vacantes que se comparten con la comunidad.
+    for q in comunes.get("busquedas_compartir", []):
+        q = str(q).strip()
+        if q and q not in busquedas:
+            busquedas.append(q)
 
     fuentes = {
         "Remotive": fuente_remotive,
@@ -882,3 +887,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

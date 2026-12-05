@@ -565,6 +565,7 @@ function categoriaExclusion(j){
 }
 function gruposExclusion(){ const g={}; S.jobs.filter(j=>j.estado==='excluida').forEach(j=>{ const c=categoriaExclusion(j); g[c.id]=g[c.id]||{id:c.id,label:c.label,total:0}; g[c.id].total++; }); return Object.values(g).sort((a,b)=>b.total-a.total); }
 function pagoCompartible(v){ const h=Number(v.pago_min_hora); if(!Number.isFinite(h)) return ''; const mensual=Math.round(h*173.3); return 'Desde aprox. US$'+h.toFixed(1)+'/h (~US$'+mensual.toLocaleString('en-US')+'/mes a tiempo completo)'; }
+function textoVacanteCompartible(v){ const url=safeUrl(v.url); return [(v.puesto||'Vacante remota')+(v.empresa?' — '+v.empresa:''),'Remoto: '+(v.ubicacion||'ubicación por confirmar'),v.pago_texto||'',pagoCompartible(v),url,'Confirma que acepten candidatos desde República Dominicana y que siga abierta.'].filter(Boolean).join('\n'); }
 function puestoSenior(puesto){ return /\b(senior|sr\.?|lead|manager|director|executive|chief|vp|vice president|head of|principal|supervisor|president)\b/i.test(puesto||''); }
 function vacantesCompartibles(){
   const all=(S.data&&S.data.vacantes)||[], hoy=new Date();
@@ -586,7 +587,7 @@ function vVacantesCompartibles(){
   const V=vacantesCompartibles();
   if(!V.length) return '<section class="card pad"><h2 style="font-size:20px">Vacantes destacadas para compartir</h2><p class="muted small" style="margin:4px 0 0">Por ahora no hay ofertas recientes que cumplan todos los criterios: descripción extensa disponible, pago publicado por encima del umbral y ubicación compatible con RD o una región amplia. “Worldwide” y “LATAM” aún requieren confirmar el país en el anuncio original.</p></section>';
   const cards=V.map(v=>{ const senior=puestoSenior(v.puesto); const umbral=senior?15:8; const url=safeUrl(v.url); const fecha=v.publicada?fmtFecha(v.publicada):'fecha no indicada'; return '<article class="share-card"><h3>'+esc(v.puesto||'Vacante remota')+'</h3><div class="muted small">'+esc(v.empresa||'Empresa no indicada')+' · '+(senior?'Senior / liderazgo':'Entrada / general')+'</div><div class="small"><strong>'+esc(pagoCompartible(v))+'</strong> · '+esc(v.ubicacion||'Ubicación publicada')+'</div><div class="muted small">Publicada: '+esc(fecha)+' · Umbral: US$'+umbral+'/h</div><div class="share-actions"><a class="btn small" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Abrir anuncio ↗</a><button class="btn small" type="button" data-act="compartirVacante" data-id="'+esc(v.id||'')+'">Compartir</button></div></article>'; }).join('');
-  return '<section class="card pad stack"><div><h2 style="font-size:20px">Vacantes destacadas para compartir</h2><p class="muted small" style="margin:4px 0 0">Ofertas recientes con pago publicado por encima del umbral del nivel. “Remoto” o “LATAM” no confirma por sí solo que acepten desde RD: abre el anuncio y verifica país, requisitos y que siga disponible antes de compartir.</p></div><div class="share-grid">'+cards+'</div></section>';
+  return '<section class="card pad stack"><div><h2 style="font-size:20px">Vacantes destacadas para compartir</h2><p class="muted small" style="margin:4px 0 0">Ofertas recientes con pago publicado por encima del umbral del nivel. “Remoto” o “LATAM” no confirma por sí solo que acepten desde RD: abre el anuncio y verifica país, requisitos y que siga disponible antes de compartir.</p></div><div class="row"><button class="btn primary" type="button" data-act="compartirTodas">Compartir todas en un mensaje ('+V.length+')</button><span class="muted small">Se abrirá el menú para compartir del dispositivo; también puedes seguir compartiéndolas una por una.</span></div><div class="share-grid">'+cards+'</div></section>';
 }
 function filtrarJobs(){
   const q=S.q.trim().toLowerCase(); let J=S.jobs.slice();
@@ -841,9 +842,14 @@ const ACT={
     render(); toast(S.batch.result,error?'bad':'');
   },
   selJob(el){ S.selJob=el.dataset.id; render(); if(window.innerWidth<=980){ const a=$('article.card'); if(a) a.scrollIntoView({block:'start'}); } },
+  async compartirTodas(){
+    const V=vacantesCompartibles(); if(!V.length){ toast('No hay vacantes destacadas para compartir.'); return; }
+    const texto='VACANTES REMOTAS DESTACADAS PARA LA COMUNIDAD ('+V.length+')\n\n'+V.map((v,i)=>(i+1)+'. '+textoVacanteCompartible(v)).join('\n\n');
+    if(navigator.share){ try{ await navigator.share({title:'Vacantes remotas destacadas ('+V.length+')',text:texto}); }catch(e){ if(e&&e.name!=='AbortError') await copiar(texto); } } else await copiar(texto);
+  },
   async compartirVacante(el){
     const v=((S.data&&S.data.vacantes)||[]).find(x=>String(x.id||'')===String(el.dataset.id||'')); if(!v) return;
-    const url=safeUrl(v.url); const texto=[(v.puesto||'Vacante remota')+(v.empresa?' — '+v.empresa:''),'Remoto: '+(v.ubicacion||'ubicación por confirmar'),v.pago_texto||'',pagoCompartible(v),url,'Confirma que acepten candidatos desde República Dominicana y que siga abierta.'].filter(Boolean).join('\n');
+    const url=safeUrl(v.url), texto=textoVacanteCompartible(v);
     if(navigator.share){ try{ await navigator.share({title:v.puesto||'Vacante remota',text: texto,url}); }catch(e){ if(e&&e.name!=='AbortError') copiar(texto); } } else copiar(texto);
   },
   parar(el){ const b=S.busy[el.dataset.key]; if(b) b.ctl.abort(); },
@@ -1031,3 +1037,4 @@ iniciar();
 </script>
 </body>
 </html>
+
