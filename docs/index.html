@@ -206,7 +206,8 @@ function splitBold(s){ const out=[]; String(s||'').split(/(\*\*[^*]+\*\*)/).forE
 function inl(s){ return splitBold(s).map(r=>r.b?'<strong>'+esc(r.t)+'</strong>':esc(r.t)).join(''); }
 const loadedScripts={};
 function loadScript(src,ready){ if(ready()) return Promise.resolve(); if(loadedScripts[src]) return loadedScripts[src]; loadedScripts[src]=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=()=>res(); s.onerror=()=>{ delete loadedScripts[src]; rej(new Error('load')); }; document.head.appendChild(s); }); return loadedScripts[src]; }
-async function copiar(text){ try{ await navigator.clipboard.writeText(text); toast('Copiado.'); }catch(e){ toast('No se pudo copiar automáticamente. Abre «Ver las instrucciones», selecciona el texto y cópialo a mano.','bad'); } }
+async function copiar(text){ try{ await navigator.clipboard.writeText(text); toast('Copiado. Pégalo en WhatsApp Web u otra aplicación.'); return true; }catch(e){ try{ const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); if(ok){ toast('Copiado. Pégalo en WhatsApp Web u otra aplicación.'); return true; } }catch(_){} toast('No se pudo copiar automáticamente. Permite el portapapeles o selecciona y copia el mensaje manualmente.','bad'); return false; } }
+async function compartirTexto(titulo,texto,url){ const movil=(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent); if(movil&&navigator.share){ try{await navigator.share({title:titulo,text,url}); return;}catch(e){if(e&&e.name==='AbortError')return;} } await copiar(texto); }
 
 /* ---------- Estructura de CV (marcas simples) ---------- */
 function estructura(md){
@@ -846,19 +847,19 @@ const ACT={
   async compartirTodas(){
     const V=vacantesCompartibles(); if(!V.length){ toast('No hay vacantes destacadas para compartir.'); return; }
     const texto='VACANTES REMOTAS DESTACADAS PARA LA COMUNIDAD ('+V.length+')\n\n'+V.map((v,i)=>(i+1)+'. '+textoVacanteCompartible(v)).join('\n\n');
-    if(navigator.share){ try{ await navigator.share({title:'Vacantes remotas destacadas ('+V.length+')',text:texto}); }catch(e){ if(e&&e.name!=='AbortError') await copiar(texto); } } else await copiar(texto);
+    await compartirTexto('Vacantes remotas destacadas ('+V.length+')',texto);
   },
   async compartirCategoria(el){
     const tipo=el.dataset.id, etiquetas={verificada:'VACANTES VERIFICADAS',pendiente:'VACANTES PENDIENTES',mejor:'VACANTES DE MEJOR ENCAJE',dudas:'VACANTES CON DATOS POR CONFIRMAR'};
     let J=S.jobs.filter(j=>tipo==='verificada'?j.estado==='verificada':tipo==='pendiente'?j.estado==='pendiente':tipo==='mejor'?j.estado==='pendiente'&&j.auto==='cumple'&&(j.prioridad||9)<=2:tipo==='dudas'?j.estado==='pendiente'&&j.auto==='revisar':false);
     J=J.filter(j=>safeUrl(j.url)); if(!J.length){toast('No hay vacantes con enlace en esta categoría.');return;}
     const texto=etiquetas[tipo]+' ('+J.length+')\\n\\n'+J.map((j,i)=>{const url=safeUrl(j.url);return (i+1)+'. '+(j.puesto||'Vacante')+(j.empresa?' — '+j.empresa:'')+(j.ubicacion?'\\n'+j.ubicacion:'')+'\\n'+url;}).join('\\n\\n');
-    if(navigator.share){try{await navigator.share({title:etiquetas[tipo],text:texto});}catch(e){if(e&&e.name!=='AbortError')await copiar(texto);}}else await copiar(texto);
+    await compartirTexto(etiquetas[tipo],texto);
   },
   async compartirVacante(el){
     const v=((S.data&&S.data.vacantes)||[]).find(x=>String(x.id||'')===String(el.dataset.id||'')); if(!v) return;
     const url=safeUrl(v.url), texto=textoVacanteCompartible(v);
-    if(navigator.share){ try{ await navigator.share({title:v.puesto||'Vacante remota',text: texto,url}); }catch(e){ if(e&&e.name!=='AbortError') copiar(texto); } } else copiar(texto);
+    await compartirTexto(v.puesto||'Vacante remota',texto,url);
   },
   parar(el){ const b=S.busy[el.dataset.key]; if(b) b.ctl.abort(); },
   copiarFicha(el){ const j=job(el.dataset.id); if(j) copiar(fichaTexto(j)); },
