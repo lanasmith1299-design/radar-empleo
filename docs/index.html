@@ -566,7 +566,7 @@ function categoriaExclusion(j){
 }
 function gruposExclusion(){ const g={}; S.jobs.filter(j=>j.estado==='excluida').forEach(j=>{ const c=categoriaExclusion(j); g[c.id]=g[c.id]||{id:c.id,label:c.label,total:0}; g[c.id].total++; }); return Object.values(g).sort((a,b)=>b.total-a.total); }
 function pagoCompartible(v){ const h=Number(v.pago_min_hora); if(!Number.isFinite(h)) return ''; const mensual=Math.round(h*173.3); return 'Desde aprox. US$'+h.toFixed(1)+'/h (~US$'+mensual.toLocaleString('en-US')+'/mes a tiempo completo)'; }
-function textoVacanteCompartible(v){ const url=safeUrl(v.url); return [(v.puesto||'Vacante remota')+(v.empresa?' — '+v.empresa:''),'Remoto: '+(v.ubicacion||'ubicación por confirmar'),v.pago_texto||'',pagoCompartible(v),url,'Confirma que acepten candidatos desde República Dominicana y que siga abierta.'].filter(Boolean).join('\n'); }
+function textoVacanteCompartible(v){ const url=safeUrl(v.url); return '*'+(v.puesto||'Vacante remota')+(v.empresa?' — '+v.empresa:'')+'*\nRemoto: '+(v.ubicacion||'ubicación por confirmar')+'\n'+[v.pago_texto||'',pagoCompartible(v)].filter(Boolean).join(' · ')+'\nAPLICAR AQUÍ: '+url+'\nConfirma que acepten candidatos desde República Dominicana y que siga abierta.'; }
 function puestoSenior(puesto){ return /\b(senior|sr\.?|lead|manager|director|executive|chief|vp|vice president|head of|principal|supervisor|president)\b/i.test(puesto||''); }
 function vacantesCompartibles(){
   const all=(S.data&&S.data.vacantes)||[], hoy=new Date();
@@ -853,7 +853,7 @@ const ACT={
     const tipo=el.dataset.id, etiquetas={verificada:'VACANTES VERIFICADAS',pendiente:'VACANTES PENDIENTES',mejor:'VACANTES DE MEJOR ENCAJE',dudas:'VACANTES CON DATOS POR CONFIRMAR'};
     let J=S.jobs.filter(j=>tipo==='verificada'?j.estado==='verificada':tipo==='pendiente'?j.estado==='pendiente':tipo==='mejor'?j.estado==='pendiente'&&j.auto==='cumple'&&(j.prioridad||9)<=2:tipo==='dudas'?j.estado==='pendiente'&&j.auto==='revisar':false);
     J=J.filter(j=>safeUrl(j.url)); if(!J.length){toast('No hay vacantes con enlace en esta categoría.');return;}
-    const texto=etiquetas[tipo]+' ('+J.length+')\n\n'+J.map(j=>'• '+(j.puesto||'Vacante')+(j.empresa?' — '+j.empresa:'')+(j.ubicacion?'\n  Ubicación: '+j.ubicacion:'')+'\n  '+safeUrl(j.url)).join('\n\n');
+    const texto='*'+etiquetas[tipo]+' ('+J.length+')*'+'\n\n'+J.map(j=>'• *'+(j.puesto||'Vacante')+(j.empresa?' — '+j.empresa:'')+'*'+(j.ubicacion?'\nUbicación: '+j.ubicacion:'')+'\nAPLICAR AQUÍ: '+safeUrl(j.url)).join('\n\n━━━━━━━━━━━━━━━━━━\n\n');
     await compartirTexto(etiquetas[tipo],texto);
   },
   async compartirVacante(el){
