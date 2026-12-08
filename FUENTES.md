@@ -196,3 +196,57 @@ incluidos los controles de compatibilidad y respaldos.
 Trabajo pendiente identificado: mejorar la recuperación de enlaces originales y
 la prioridad de comprobación de candidatos prometedores. Las restricciones 403 o
 interactivas no se evaden y las dudas no se trasladan a la bandeja recomendada.
+
+### Mejora de comprobación posterior a la primera pasada
+
+El buscador evalúa todos los registros antes de gastar el cupo de comprobación.
+Reutiliza primero las publicaciones originales ya recibidas por API; después
+comprueba los candidatos que cumplen reglas, seguidos de aquellos con dudas y
+del archivo de Comunidad. Dentro del mismo grupo favorece enlaces directos a
+sistemas de contratación. Los empates conservan el orden intercalado de fuentes;
+no se eliminan registros por esta prioridad ni se limita la cantidad recomendada.
+
+Si la descripción o página de una bolsa contiene enlaces explícitos de postulación
+a ATS admitidos, se siguen hasta tres enlaces distintos por candidato. No se
+construyen URLs a partir de nombres de empresas. El destino debe publicar un
+JobPosting con el mismo título y descripción; una página accesible, un enlace
+roto o el título de otro puesto no bastan. No se confunde comprobar el anuncio
+con comprobar el formulario.
+
+Dos respuestas 403 o desafíos interactivos pausan ese host durante la búsqueda;
+un 429 lo pausa inmediatamente. La oferta queda incierta y fuera de recomendaciones.
+La pausa se limpia al comenzar otra búsqueda. Las comprobaciones evitadas y las
+pruebas de API reutilizadas indican cero peticiones de red adicionales y no
+consumen el cupo HTML; no se sortea ningún bloqueo.
+
+Scale Army reutiliza la publicación activa y su descripción de la API pública de
+Ashby. La región genérica añadida por el adaptador no se incluye como evidencia de
+país. Si el original no aporta ubicación, se elimina la ubicación heredada de la
+bolsa al reevaluar: se conserva la incertidumbre. Los salarios se toman del original.
+
+La [documentación de Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api)
+aclara que `isRemote` también puede ser verdadero para puestos híbridos. Los dos
+adaptadores Ashby descartan `workplaceType=Hybrid/OnSite`; una marca ambigua no
+certifica modalidad totalmente remota. La bandeja Pro ahora exige evidencia de
+país y modalidad procedente del original para preselecciones automáticas. Los
+registros antiguos sin esa evidencia requieren una nueva comprobación; se
+preservan verificaciones manuales y seguimiento existentes.
+
+Himalayas conserva `applicationLink` para postular, conforme a su
+[referencia de API](https://himalayas.app/docs/remote-jobs-api). El nuevo campo
+opcional `url_original` guarda el destino comprobado para consultar evidencia sin
+sustituir ese enlace. Los registros viejos y respaldos siguen siendo compatibles.
+
+La comprobación real acotada posterior consultó únicamente Scale Army: 53 anuncios
+originales accesibles reutilizados desde la API, cero peticiones adicionales a
+sus páginas individuales, cero candidatas con todas las reglas cumplidas, cero
+avisos y datos de producción intactos. Este resultado es una prueba de verificación,
+no una lista de 53 ofertas recomendadas. Los resultados permanecen en
+`test-results/prueba-real-scale-army-02/`, ignorados por Git.
+
+Pasaron 38 pruebas Python y 26 Node. Los casos nuevos comprueban que un cupo de
+una sola revisión llegue al candidato prometedor, que el enlace Himalayas se
+conserve, que los originales de API no consuman otra consulta, que no se hereden
+países de respaldo y que los bloqueos, enlaces incorrectos e híbridos no se
+conviertan en recomendaciones. La vista previa sigue usando exclusivamente
+perfiles y CVs ficticios.

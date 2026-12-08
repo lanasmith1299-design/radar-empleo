@@ -24,8 +24,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from itertools import zip_longest
 from intelligence import SEARCHES, analyze, geography
-from verification import clear_originals, has_original, verify
-from extra_sources import SourceBatch, build_sources
+from verification import ats_url, clear_originals, has_original, verify
+from extra_sources import SourceBatch, build_sources, register
 from community import COMMUNITY_SEARCHES, candidate as community_candidate, original_evidence, public_feed
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -401,14 +401,14 @@ def fuente_ashby(tablero, nombre, region_por_defecto):
     data = pedir(url, "ashby-%s.json" % slug(tablero))
     out = []
     for j in data.get("jobs", []):
-        if j.get("isListed") is False:
+        if j.get("isListed") is False or str(j.get('workplaceType') or '').lower() in ('hybrid', 'onsite') or j.get('isRemote') is False:
             continue
         texto = j.get("descriptionPlain") or ""
+        lugares = [j.get("location") or ""] + [x.get("location") or "" for x in j.get("secondaryLocations") or []]
         m = re.search(r"open to candidates (?:based |located )?in ([^.\n]{3,80})", texto, re.I)
         if m:
             ubic = m.group(1).strip()
         else:
-            lugares = [j.get("location") or ""] + [x.get("location") or "" for x in j.get("secondaryLocations") or []]
             ubic = ", ".join(x.strip() for x in lugares if x.strip())
             ubic = (ubic + " — " if ubic else "") + region_por_defecto
         pmin = pmax = None
@@ -418,7 +418,7 @@ def fuente_ashby(tablero, nombre, region_por_defecto):
                 periodo = {"1 HOUR": "hour", "1 WEEK": "week", "1 MONTH": "month", "1 YEAR": "year"}.get(c.get("interval") or "", "year")
                 pmin, pmax = _a_hora(c.get("minValue"), periodo), _a_hora(c.get("maxValue"), periodo)
                 break
-        out.append({
+        item = {
             "fuente": nombre,
             "url": j.get("jobUrl") or j.get("applyUrl"),
             "puesto": j.get("title"),
@@ -431,7 +431,19 @@ def fuente_ashby(tablero, nombre, region_por_defecto):
             "tipo": j.get("employmentType") or "",
             "categoria": j.get("department") or "",
             "descripcion": j.get("descriptionHtml") or texto,
-        })
+        }
+        # La región de respaldo solo orienta la búsqueda, no prueba elegibilidad.
+        original = dict(item, ubicacion=', '.join(x.strip() for x in lugares if x.strip()),
+                        descripcion_completa=len(limpiar_html(item['descripcion']).split()) >= 80)
+        for c in comp.get('summaryComponents') or []:
+            period = re.search(r'HOUR|MONTH|YEAR|WEEK|DAY', str(c.get('interval') or ''))
+            if c.get('compensationType') == 'Salary' and c.get('currencyCode') and period:
+                original['_baseSalary'] = {'currency': c['currencyCode'], 'value': {'unitText': period.group(0), 'minValue': c.get('minValue'), 'maxValue': c.get('maxValue')}}
+                break
+        if j.get('isRemote') is True or str(j.get('workplaceType') or '').lower() == 'remote':
+            fully_remote = str(j.get('workplaceType') or '').lower() == 'remote'
+            register({'nombre': nombre}, original, url, fully_remote)
+        out.append(item)
     return out
 
 
@@ -772,6 +784,41 @@ def preparar_candidatos(lotes, informe, dias_max):
     return list(elegidas.values())
 
 
+def planificar_revision(crudas, perfiles, comunes, dias_max):
+    """Evalúa antes de gastar consultas; conserva todos los registros y los empates."""
+    plan = []
+    for v in crudas:
+        if not v.get('puesto') or not v.get('url'):
+            continue
+        fecha = a_fecha(v.get('publicada'))
+        if fecha and (AHORA - fecha).days > dias_max:
+            continue
+        v['descripcion_txt'] = limpiar_html(v.get('descripcion'))
+        if 'descripcion_completa' not in v:
+            v['descripcion_completa'] = len(v['descripcion_txt'].split()) >= 80 and v.get('fuente') not in ('Himalayas', 'Jobicy')
+        v['pago_origen'] = 'estructurado' if (v.get('pago_min_hora') or v.get('pago_max_hora')) else None
+        if not v['pago_origen']:
+            v['pago_min_hora'], v['pago_max_hora'] = pago_desde_texto(v.get('pago_texto') or '')
+            v['pago_origen'] = 'texto' if v['pago_max_hora'] else None
+            if v['pago_max_hora'] is None:
+                v['pago_min_hora'], v['pago_max_hora'] = pago_desde_texto(v['descripcion_txt'][:4000], exigir_contexto=True)
+                v['pago_origen'] = 'descripcion' if v['pago_max_hora'] else None
+        if (v.get('pago_max_hora') or 0) > 300:
+            v['pago_min_hora'], v['pago_max_hora'], v['pago_origen'] = None, None, None
+        evals = {pid: evaluar(v, p, comunes) for pid, p in perfiles.items()
+                 if not fecha or (AHORA - fecha).days <= p.get('dias_maximos', dias_max)}
+        if evals:
+            plan.append((v, fecha, evals))
+
+    def priority(row):
+        v, _, evals = row
+        states = {'cumple': 0, 'revisar': 1, 'excluida': 2}
+        best = min((states[e['estado']], e['prioridad']) for e in evals.values())
+        return (not has_original(v), best[0], not ats_url(v['url']), best[1])
+
+    return sorted(plan, key=priority)
+
+
 def main(fuentes_seleccionadas=None):
     clear_originals()
     with open(CONFIG, encoding="utf-8") as f:
@@ -843,46 +890,23 @@ def main(fuentes_seleccionadas=None):
     comprobaciones = 0
     comprobaciones_comunidad = 0
     limite_comprobacion = time.monotonic() + float(os.environ.get('RADAR_SEGUNDOS_COMPROBACION', '240'))
-    for v in crudas:
-        if not v.get("puesto") or not v.get("url"):
-            continue
-        fecha = a_fecha(v.get("publicada"))
-        if fecha and (AHORA - fecha).days > dias_max:
-            continue
-        v["descripcion_txt"] = limpiar_html(v.get("descripcion"))
-        if "descripcion_completa" not in v:
-            v["descripcion_completa"] = len(v["descripcion_txt"].split()) >= 80 and v.get("fuente") not in ("Himalayas", "Jobicy")
-        v["pago_origen"] = "estructurado" if (v.get("pago_min_hora") or v.get("pago_max_hora")) else None
-        if not v["pago_origen"]:
-            v["pago_min_hora"], v["pago_max_hora"] = pago_desde_texto(v.get("pago_texto") or "")
-            v["pago_origen"] = "texto" if v["pago_max_hora"] else None
-            if v["pago_max_hora"] is None:
-                v["pago_min_hora"], v["pago_max_hora"] = pago_desde_texto(v["descripcion_txt"][:4000], exigir_contexto=True)
-                v["pago_origen"] = "descripcion" if v["pago_max_hora"] else None
-        if (v.get("pago_max_hora") or 0) > 300:  # dato de pago imposible (error de la bolsa)
-            v["pago_min_hora"], v["pago_max_hora"], v["pago_origen"] = None, None, None
+    for v, fecha, evals in planificar_revision(crudas, perfiles, comunes, dias_max):
         vid = slug((v.get("empresa") or "") + " " + v["puesto"])
         if vid in resultado:  # misma vacante en dos bolsas
-            continue
-        evals = {}
-        for pid, p in perfiles.items():
-            dias_p = p.get("dias_maximos", dias_max)
-            if fecha and (AHORA - fecha).days > dias_p:
-                continue
-            evals[pid] = evaluar(v, p, comunes)
-        if not evals:
             continue
         revision = {"status": "unknown", "reason": "Fuera del presupuesto de comprobación de esta búsqueda"}
         es_pro = any(item['estado'] != 'excluida' for item in evals.values())
         original_api = has_original(v)
         revisar_pro = es_pro and (original_api or comprobaciones < int(os.environ.get('RADAR_MAX_COMPROBACIONES', '80')) and time.monotonic() < limite_comprobacion)
         revisar_comunidad = not es_pro and (original_api or comprobaciones_comunidad < int(os.environ.get('RADAR_MAX_COMUNIDAD', '20'))) and community_candidate(v, comunes)
+        if not es_pro and not community_candidate(v, comunes):
+            revision['reason'] = 'Excluida por reglas; no requiere comprobación adicional'
         if revisar_pro or revisar_comunidad:
             inicio_comprobacion = time.monotonic()
             revision, posting = verify(v, offline=bool(FIXTURES))
-            if revisar_pro and not original_api:
+            if revisar_pro and not original_api and revision.get('network_requests', 1):
                 comprobaciones += 1
-            elif not original_api:
+            elif not original_api and revision.get('network_requests', 1):
                 comprobaciones_comunidad += 1
                 limite_comprobacion += time.monotonic() - inicio_comprobacion
             if posting and posting.get('description'):
@@ -895,8 +919,7 @@ def main(fuentes_seleccionadas=None):
                 if isinstance(locations, dict):
                     locations = [locations]
                 names = [item.get('name') for item in locations if isinstance(item, dict) and item.get('name')]
-                if names:
-                    v['ubicacion'] = ', '.join(names)
+                v['ubicacion'] = ', '.join(names)
                 salary = posting.get('baseSalary') or {}
                 v['pago_min_hora'], v['pago_max_hora'], v['pago_texto'] = None, None, ''
                 if isinstance(salary, dict) and norm(salary.get('currency')) == 'usd':
@@ -922,7 +945,8 @@ def main(fuentes_seleccionadas=None):
             "id": vid,
             "fuente": v["fuente"],
             "fuentes_detectadas": v.get('fuentes_detectadas') or [v['fuente']],
-            "url": revision.get('url', v['url']) if revision['status'] == 'accessible' else v['url'],
+            "url": v['url'] if v['fuente'] == 'Himalayas' else revision.get('url', v['url']) if revision['status'] == 'accessible' else v['url'],
+            "url_original": revision.get('url') if revision['status'] == 'accessible' else None,
             "url_fuente": v['url'],
             "puesto": v["puesto"].strip(),
             "empresa": (v.get("empresa") or "").strip(),

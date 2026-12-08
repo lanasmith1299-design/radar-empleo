@@ -83,7 +83,7 @@ def build(destination):
             'pago_texto': 'USD '+str(pay)+' per hour', 'pago_min_hora': pay, 'pago_max_hora': pay,
             'descripcion': title+'. Email tickets Zendesk Excel billing order processing data entry. English Spanish. No experience required. Remote. No phone calls. USD '+str(pay)+' per hour.',
             'descripcion_completa': True, 'publicada': stamp, 'vista_primera_vez': (now-timedelta(days=i)).isoformat(),
-            'vista_ultima_vez': stamp, 'revision': {'status': status, 'checked_at': stamp, 'reason': 'SIMULACIÓN: no representa comprobación real'},
+            'vista_ultima_vez': stamp, 'revision': {'status': status, 'checked_at': stamp, 'location_source': 'original', 'remote_source': 'original', 'reason': 'SIMULACIÓN: no representa comprobación real'},
             'perfiles': {pid: {'estado': 'cumple', 'prioridad': 1, 'motivo': 'Ejemplo ficticio',
                 'filtro': [{'regla': 'Sin llamadas', 'resultado': 'cumple', 'detalle': 'Email y tickets: ejemplo ficticio'}]} for pid in profiles}})
     destination.mkdir(parents=True)

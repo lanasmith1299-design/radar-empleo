@@ -11,6 +11,8 @@ function shortlistAssessment(job){
     if(raw.revision?.status!=='accessible')return {ready:false,reason:raw.revision?.reason||'Anuncio original aún no comprobable automáticamente'};
     const checked=Date.parse(raw.revision.checked_at||'');
     if(!Number.isFinite(checked)||Date.now()-checked>48*3600000)return {ready:false,reason:'Comprobación del anuncio necesita actualizarse'};
+    if(raw.revision.location_source!=='original')return {ready:false,reason:'País del candidato sin confirmar en la publicación original'};
+    if(raw.revision.remote_source!=='original')return {ready:false,reason:'Modalidad totalmente remota sin confirmar en la publicación original'};
     if(job.auto!=='cumple')return {ready:false,reason:'Las reglas individuales aún tienen dudas'};
     if(!job.descripcionCompleta||job.descripcionTruncada)return {ready:false,reason:'Descripción insuficiente para preseleccionar'};
     if(job.canal!=='no-voz')return {ready:false,reason:'Canales de trabajo no confirmados'};

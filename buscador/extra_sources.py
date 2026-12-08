@@ -96,7 +96,7 @@ def ashby(source, fetch):
         raise ValueError('Ashby no devolvió un tablero reconocido')
     result = []
     for job in data['jobs']:
-        if job.get('isListed') is False or job.get('isRemote') is not True:
+        if job.get('isListed') is False or job.get('isRemote') is not True or str(job.get('workplaceType') or '').lower() in ('hybrid', 'onsite'):
             continue
         locations = [job.get('location') or ''] + [entry.get('location') or '' for entry in job.get('secondaryLocations') or []]
         compensation = job.get('compensation') or {}
@@ -107,7 +107,7 @@ def ashby(source, fetch):
             if component.get('compensationType') == 'Salary' and period and component.get('currencyCode'):
                 item['_baseSalary'] = {'currency': component['currencyCode'], 'value': {'unitText': period.group(0), 'minValue': component.get('minValue'), 'maxValue': component.get('maxValue')}}
                 break
-        register(source, item, url, True)
+        register(source, item, url, str(job.get('workplaceType') or '').lower() == 'remote')
         result.append(item)
     return SourceBatch(result, formato='API pública del empleador')
 
