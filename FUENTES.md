@@ -123,3 +123,76 @@ La vista de escritorio/Android se comprueba con `tests/browser-smoke.cjs`; se co
 No se ha ejecutado otra búsqueda Remotive para la auditoría, no se han generado avisos y no se ha desplegado ni fusionado
 con `main`. Para que la app de producción muestre las nuevas fuentes hace falta autorizar su actualización y ejecutar
 el buscador actualizado. Hasta entonces, los datos públicos guardados pueden seguir mostrando las ocho fuentes anteriores.
+
+## Prueba real aislada del buscador
+
+`auditar_fuentes.py` comprueba adaptadores; para probar también deduplicación,
+reglas individuales y anuncios originales se utiliza:
+
+```text
+python buscador/prueba_real.py --live --destino test-results/prueba-real-nueva
+```
+
+El destino debe ser una carpeta nueva dentro de `test-results`. Se rechazan
+`docs`, respaldos, destinos externos y carpetas existentes. Por defecto se
+consultan 17 fuentes; Remotive se omite para evitar repetir consultas con límite
+diario. Para una comprobación acotada se puede repetir `--fuente "Nombre exacto"`.
+Una selección desconocida falla antes de consultar la red.
+
+La prueba usa el mismo buscador y configuración de perfiles, sin abrir CVs.
+Bloquea las llamadas de notificación además de activar `RADAR_SIN_AVISOS`.
+Guarda `vacantes.json`, `comunidad.json`, `resumen.json` e `integridad.json`
+exclusivamente en el destino de prueba. Compara huellas antes/después de los
+datos públicos, la bóveda cifrada y la configuración de perfiles; no copia esos
+archivos al resultado. Los resultados descargados permanecen ignorados por Git.
+
+Límites de esta pasada: 60 segundos para consultas de Himalayas, 20 comprobaciones
+HTML Pro en una ventana de 120 segundos y 5 para candidatos de Comunidad. Las
+publicaciones originales ya recibidas por API se reutilizan sin otra consulta.
+Los límites no garantizan una búsqueda exhaustiva ni un tiempo total fijo:
+las distintas fuentes tienen sus propias esperas y reintentos. Los fallos y la
+cobertura parcial permanecen visibles en el resumen; no se cuentan como fuentes
+plenamente verificadas.
+
+`candidatas_para_matching_local` exige anuncio original accesible, país y modalidad
+procedentes del original, país específico compatible, reglas cumplidas y texto
+completo conservado. No equivale a una recomendación final: sin un CV local no
+se evalúa el encaje personal, y leer un anuncio no comprueba su formulario. La
+vista previa ficticia no se sustituye automáticamente por estos datos reales.
+
+Las pruebas de aislamiento comprueban rechazo de destinos inseguros, selección
+inválida sin red, bloqueo de avisos y ausencia de candidaturas cuando falta
+evidencia geográfica original. La búsqueda diaria normal mantiene las 18 fuentes
+y su ruta de salida; solo la prueba usa la selección opcional de fuentes.
+
+### Resultado de la primera pasada real (8 de diciembre de 2026, UTC-4)
+
+Las 17 fuentes seleccionadas respondieron. Se recibieron 2441 registros y se
+conservaron 1035 después de antigüedad y deduplicación. Cuatro fuentes tuvieron
+cobertura parcial: Himalayas, Arbeitnow, Jobspresso y SupportYourApp. Remotive
+no se volvió a consultar.
+
+Se comprobaron 38 anuncios mediante publicaciones originales de los empleadores:
+SupportYourApp (5), Boldr (1), Wing Assistant (12), Canonical (1), GitLab (10) y
+WeTravel (9). Esto no comprueba sus formularios ni los convierte en recomendaciones.
+Solo uno de estos originales tenía país explícito compatible con RD; no reunía
+todas las reglas individuales. El resultado fue **cero candidatas listas para
+matching local** en esta pasada, sin cargar un CV.
+
+Los enlaces restantes conservaron estado incierto: 972 quedaron fuera del cupo
+de comprobación, 11 devolvieron HTTP 403, 6 requirieron interacción, 6 solo
+permitieron leer la copia de una bolsa, 1 quedó fuera de los dominios admitidos y
+1 no pudo comprobarse. No se interpretan como vacantes verificadas, como una
+búsqueda exhaustiva ni como prueba de que no existan ofertas compatibles.
+Los motivos individuales de descarte incluyen tipo de puesto, llamadas, idiomas,
+país y formación; se mantuvieron los filtros.
+
+La comparación de huellas confirmó datos de producción y configuración intactos.
+Se bloquearon las dos llamadas de notificación del buscador: cero avisos enviados.
+Los resultados reales permanecen solo en `test-results/prueba-real-01/`; la vista
+previa aprobada conserva sus datos ficticios. Pasaron 27 pruebas Python y 26 Node,
+incluidos los controles de compatibilidad y respaldos.
+
+Trabajo pendiente identificado: mejorar la recuperación de enlaces originales y
+la prioridad de comprobación de candidatos prometedores. Las restricciones 403 o
+interactivas no se evaden y las dudas no se trasladan a la bandeja recomendada.

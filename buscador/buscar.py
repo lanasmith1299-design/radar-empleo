@@ -772,7 +772,7 @@ def preparar_candidatos(lotes, informe, dias_max):
     return list(elegidas.values())
 
 
-def main():
+def main(fuentes_seleccionadas=None):
     clear_originals()
     with open(CONFIG, encoding="utf-8") as f:
         cfg = json.load(f)
@@ -806,12 +806,21 @@ def main():
         "Scale Army": fuente_scalearmy,
     }
     fuentes.update(fuentes_extra())
+    if fuentes_seleccionadas is not None:
+        seleccion = set(fuentes_seleccionadas)
+        if not seleccion or seleccion.difference(fuentes):
+            raise ValueError('La selección debe contener fuentes conocidas')
+        fuentes = {nombre: fn for nombre, fn in fuentes.items() if nombre in seleccion}
     webs_existentes = {'Remotive': 'https://remotive.com', 'Himalayas': 'https://himalayas.app', 'Jobicy': 'https://jobicy.com', 'Remote OK': 'https://remoteok.com', 'We Work Remotely': 'https://weworkremotely.com', 'Working Nomads': 'https://www.workingnomads.com', 'Sagan Recruitment': 'https://saganrecruitment.com', 'Scale Army': 'https://jobs.ashbyhq.com/Scale%20Army%20Careers'}
     lotes, informe = [], {}
     for nombre, fn in fuentes.items():
         base_informe = {'web': getattr(fn, 'web', webs_existentes.get(nombre, '')), 'recientes': 0, 'omitidas_antiguas': 0, 'duplicadas': 0, 'guardadas_hoy': 0, 'verificadas_original': 0, 'perfiles': {pid: {'cumple': 0, 'revisar': 0, 'excluida': 0} for pid in perfiles}}
         try:
+            if fuentes_seleccionadas is not None:
+                print('Consultando: ' + nombre, flush=True)
             lista = fn()
+            if fuentes_seleccionadas is not None:
+                print('Recibidas de %s: %d' % (nombre, len(lista)), flush=True)
             informe[nombre] = dict(base_informe, ok=True, vacantes=len(lista), **getattr(lista, 'metadata', {}))
             lotes.append(lista)
         except Exception as e:  # noqa: BLE001
