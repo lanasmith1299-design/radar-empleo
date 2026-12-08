@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5344bd">
+<meta name="referrer" content="no-referrer">
+<title>Radar Comunidad · Trabajo remoto y tu mudanza a RD</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="community.css">
+<script src="../intelligence.js" defer></script>
+<script src="eligibility.js" defer></script>
+<script src="community.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Ir a las ofertas</a>
+<header><div><strong>◉ Radar Comunidad</strong><span>Edición ligera · piloto en desarrollo</span></div><div id="theme"></div></header>
+<main id="main">
+<section class="hero"><span>TRABAJO REMOTO, SIN COMPLICARTE</span><h1>Tu próximo trabajo.<br>Tu nueva vida en RD.</h1><p>Ofertas con publicación original comprobada. Sin instalar IA, sin compartir tu CV y sin mezclar tus datos con los de otra persona.</p></section>
+<section class="panel"><h2>Una vez: cuéntale a Radar qué buscas</h2><form id="preferences"><div class="grid"><label for="country">¿Desde qué país trabajarías ahora?<select id="country" required><option value="">Seleccionar país</option></select></label><label for="destination">¿A dónde planeas mudarte?<input id="destination" value="República Dominicana" readonly></label><label id="other-country-label" hidden for="other-country">Otro país: escribe su nombre en inglés<input id="other-country" maxlength="70" autocomplete="country-name"></label></div><details><summary>Preferencias opcionales: área, horario y pago</summary><div class="grid"><label for="category">Área de trabajo<select id="category"></select></label><label for="years">Años relevantes de experiencia<input id="years" type="number" min="0" max="80" step="0.5" placeholder="Opcional; no es tu edad"></label><label for="minimum">Pago mínimo en USD por hora<input id="minimum" type="number" min="0" max="1000" step="0.5" placeholder="Opcional"></label><label class="check"><input id="part-time" type="checkbox"> Solo puestos con medio tiempo publicado</label></div></details><button type="submit">Guardar mis preferencias</button><p id="save-status" role="status"></p></form></section>
+<aside class="notice"><strong>Global no significa mudanza autorizada.</strong> Radar comprueba lo publicado sobre ambos países. Que puedas empezar en uno y continuar con el mismo contrato desde RD necesita confirmación del empleador. No ocultes tu ubicación ni uses una VPN para aparentar otro país.</aside>
+<nav aria-label="Secciones de la comunidad"><button id="offers-tab" type="button" aria-pressed="true">Ver oportunidades</button><button id="tracking-tab" type="button" aria-pressed="false">Mis postulaciones</button></nav>
+<section aria-live="polite"><h2 id="results-title">Consultando ofertas…</h2><p id="results-note"></p><div id="results" class="results"></div></section>
+<section class="panel"><h2>Tus datos, separados</h2><p>Esta edición no pide CV, nombre, edad, pensión, contraseña de GitHub ni clave de IA. Preferencias y etapas se guardan solo en este navegador, sin cifrado local. Si compartes el dispositivo, otras personas con acceso al navegador podrían verlas. Borrar sus datos puede eliminarlas.</p><p>No hay sincronización ni respaldo automático entre equipos en esta primera edición. No introduzcas información privada en los formularios de vacantes sin comprobar a quién se la entregas.</p></section>
+<details class="panel"><summary>Cómo usar Radar, paso a paso</summary><ol><li>Elige tu país actual y guarda las preferencias.</li><li>Abre una oportunidad: verás país actual, destino RD, salario, requisitos publicados y fechas.</li><li>Si te interesa, pulsa “Abrir anuncio original”. Tú decides y envías la postulación.</li><li>Marca la etapa para continuar desde “Mis postulaciones”, hasta contratación y entrenamiento.</li></ol><p>Edad y nivel profesional no son lo mismo: no limitamos las ofertas por edad ni asumimos que una persona deba buscar puestos de entrada. Esta edición no evalúa tu CV ni garantiza que cumplas requisitos profesionales que no hayas indicado.</p></details>
+<footer>Versión de desarrollo: no sustituye asesoría profesional sobre contratos, residencia, impuestos o pensiones. No se ha desplegado en producción.</footer>
+</main>
+</body>
+</html>

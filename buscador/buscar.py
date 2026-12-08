@@ -24,6 +24,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from intelligence import SEARCHES, analyze, geography
 from verification import verify
+from community import COMMUNITY_SEARCHES, candidate as community_candidate, original_evidence, public_feed
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(RAIZ, "config", "perfiles.json")
@@ -737,7 +738,7 @@ def main():
         if q and q not in busquedas:
             busquedas.append(q)
 
-    for consulta in SEARCHES:
+    for consulta in SEARCHES + COMMUNITY_SEARCHES:
         if consulta not in busquedas:
             busquedas.append(consulta)
 
@@ -774,6 +775,7 @@ def main():
     nuevas = {pid: [] for pid in perfiles}
     resultado = {}
     comprobaciones = 0
+    comprobaciones_comunidad = 0
     limite_comprobacion = time.monotonic() + float(os.environ.get('RADAR_SEGUNDOS_COMPROBACION', '240'))
     for v in crudas:
         if not v.get("puesto") or not v.get("url"):
@@ -805,12 +807,23 @@ def main():
         if not evals:
             continue
         revision = {"status": "unknown", "reason": "Fuera del presupuesto de comprobación de esta búsqueda"}
-        if comprobaciones < int(os.environ.get('RADAR_MAX_COMPROBACIONES', '80')) and time.monotonic() < limite_comprobacion and any(item['estado'] != 'excluida' for item in evals.values()):
+        es_pro = any(item['estado'] != 'excluida' for item in evals.values())
+        revisar_pro = es_pro and comprobaciones < int(os.environ.get('RADAR_MAX_COMPROBACIONES', '80')) and time.monotonic() < limite_comprobacion
+        revisar_comunidad = not es_pro and comprobaciones_comunidad < int(os.environ.get('RADAR_MAX_COMUNIDAD', '20')) and community_candidate(v, comunes)
+        if revisar_pro or revisar_comunidad:
+            inicio_comprobacion = time.monotonic()
             revision, posting = verify(v, offline=bool(FIXTURES))
-            comprobaciones += 1
+            if revisar_pro:
+                comprobaciones += 1
+            else:
+                comprobaciones_comunidad += 1
+                limite_comprobacion += time.monotonic() - inicio_comprobacion
             if posting and posting.get('description'):
                 v['descripcion_txt'] = limpiar_html(posting['description'])
                 v['descripcion_completa'] = len(v['descripcion_txt'].split()) >= 80
+                original_evidence(v, posting, revision)
+                employment = posting.get('employmentType') or ''
+                v['tipo'] = ', '.join(str(value) for value in employment) if isinstance(employment, list) else str(employment)
                 locations = posting.get('applicantLocationRequirements') or []
                 if isinstance(locations, dict):
                     locations = [locations]
@@ -902,6 +915,8 @@ def main():
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True)
     with open(SALIDA, "w", encoding="utf-8") as f:
         json.dump(salida, f, ensure_ascii=False, indent=1)
+    with open(os.path.join(os.path.dirname(SALIDA), 'comunidad.json'), 'w', encoding='utf-8') as file:
+        json.dump(public_feed(lista, AHORA.isoformat()), file, ensure_ascii=False, indent=1)
 
     pagina = url_pages()
     for pid, p in perfiles.items():

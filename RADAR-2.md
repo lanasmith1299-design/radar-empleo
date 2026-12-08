@@ -29,6 +29,9 @@ La programación de producción existente en `main` no recibe estos cambios.
 
 ## Implementación
 
+La separación Pro/Comunidad y sus límites de privacidad se documentan en [COMUNIDAD.md](COMUNIDAD.md).
+Pro mantiene las funciones anteriores; Comunidad no recibe su almacenamiento ni su bóveda.
+
 ### Bandeja automática, sin delegar el filtrado a la usuaria
 
 La vista inicial es **Preseleccionadas**, sin límite artificial: pueden ser 50 o más si hay evidencia suficiente.
@@ -109,7 +112,7 @@ node --test tests/*.test.cjs
 git diff --check
 ```
 
-Siete grupos Python y diez grupos Node aprobados. Se comprueban experiencia, elegibilidad, países/territorios separados,
+Once grupos Python y quince grupos Node aprobados tras añadir Comunidad. Se comprueban experiencia, elegibilidad, países/territorios separados,
 exclusiones, salarios, monedas desconocidas, matching sin CV, cobertura, bloqueo geográfico, sintaxis JS integrada,
 renderizado de todas las secciones, escape HTML, perfiles v1, exportación/importación real con datos sintéticos,
 exclusión de clave API, fusión de bóveda, cifrado/descifrado y rechazo de contraseña incorrecta.

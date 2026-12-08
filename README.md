@@ -10,6 +10,11 @@ CVs, postulaciones, respaldos y bóveda cifrada existentes.
 Consulta [arquitectura, límites y pruebas de 2.0](RADAR-2.md). Las instrucciones históricas
 de instalación que siguen describen la versión estable; **no usarlas para publicar esta rama**.
 
+### Dos ediciones, sin convertir Pro en un servicio de pago
+
+- **Pro** (`docs/index.html`): Luz y Cristian, CVs, matching privado, IA opcional, bóveda y seguimiento completo.
+- **Comunidad** (`docs/community/index.html`): interfaz ligera sin IA local, sin CVs ni acceso a la bóveda Pro; país actual → RD, preferencias opcionales y seguimiento sencillo. Consultar [alcance del piloto](COMUNIDAD.md).
+
 ## Versión estable: guía original
 
 Busca vacantes remotas todos los días, las filtra con las reglas de Luz y de Cristian, avisa al teléfono y ayuda a preparar el CV, la carta y las respuestas de cada postulación. No necesita ninguna membresía de IA ni que la PC esté encendida.

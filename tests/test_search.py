@@ -15,6 +15,23 @@ intel = importlib.import_module('intelligence')
 
 
 class IntelligenceTests(unittest.TestCase):
+    def test_community_verifies_senior_jobs_without_using_pro_rules(self):
+        description = 'Fully remote. No experience required. ' + 'Coordinate daily operations and maintain accurate records. ' * 20
+        posting = {'title': 'Senior Operations Manager', 'description': description, 'jobLocationType': 'TELECOMMUTE', 'applicantLocationRequirements': [{'name': 'United States'}, {'name': 'Dominican Republic'}], 'baseSalary': {'currency': 'USD', 'value': {'unitText': 'HOUR', 'minValue': 25, 'maxValue': 30}}}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = {'jobs': [{'id': 2, 'url': 'https://example.invalid/senior', 'title': 'Senior Operations Manager', 'company_name': 'Synthetic Senior', 'candidate_required_location': 'Worldwide', 'description': description}]}
+            (root / 'remotive-cs.json').write_text(json.dumps(fixture), encoding='utf8')
+            revision = {'status': 'accessible', 'checked_at': search.AHORA.isoformat(), 'url': 'https://jobs.lever.co/synthetic/senior'}
+            with patch.object(search, 'FIXTURES', directory), patch.object(search, 'SALIDA', str(root / 'output.json')), patch.object(search, 'verify', return_value=(revision, posting)) as checker, patch.dict(os.environ, {'RADAR_SIN_AVISOS': '1'}), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(search.main(), 0)
+                self.assertEqual(checker.call_count, 1)
+            result = json.loads((root / 'output.json').read_text(encoding='utf8'))
+            self.assertTrue(all(evaluation['estado'] == 'excluida' for evaluation in result['vacantes'][0]['perfiles'].values()))
+            community_feed = json.loads((root / 'comunidad.json').read_text(encoding='utf8'))
+            self.assertEqual(len(community_feed['vacantes']), 1)
+            self.assertNotIn('perfiles', community_feed['vacantes'][0])
+
     def test_country_territory_and_unknown(self):
         cases = [('United States', '', 'DO', 'ineligible'),
                  ('Puerto Rico', '', 'US', 'ineligible'),
@@ -64,6 +81,9 @@ class IntelligenceTests(unittest.TestCase):
                 self.assertEqual(len(first['fuentes']), 8)
                 self.assertTrue(all(source['ok'] for source in first['fuentes'].values()))
                 self.assertEqual(len(first['vacantes']), 8)
+                community_feed = json.loads((root / 'comunidad.json').read_text(encoding='utf8'))
+                self.assertEqual(community_feed['schema_version'], 1)
+                self.assertEqual(community_feed['vacantes'], [])
                 self.assertTrue(all(set(job['perfiles']) == {'luz', 'cristian'} for job in first['vacantes']))
                 self.assertTrue(all(job['intelligence']['version'] == 2 for job in first['vacantes']))
                 for job in first['vacantes']:

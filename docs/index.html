@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Radar Empleo 2.0 · Tu próxima oportunidad</title>
+<title>Radar Empleo Pro 2.0 · Tu próxima oportunidad</title>
 <meta name="theme-color" content="#5344bd">
 <script src="theme.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -534,7 +534,7 @@ function render(){
 function vShell(){
   const who=PERFILES.map(p=>'<button type="button" data-act="perfil" data-id="'+p.id+'" aria-pressed="'+(p.id===S.pid)+'">'+esc(p.nombre)+'</button>').join('');
   const tabs=TABS.map(t=>'<button type="button" data-act="tab" data-id="'+t[0]+'" '+(t[0]===S.tab?'aria-current="page"':'')+'>'+t[1]+'</button>').join('');
-  return '<header class="top"><div class="top-row"><div class="brand"><h1>Radar Empleo 2.0</h1><small>Vista de desarrollo · sin despliegue</small></div><div class="who" role="group" aria-label="Perfil activo">'+who+'</div>'+vThemeSelector()+'</div><nav class="tabs" aria-label="Secciones">'+tabs+'</nav></header><div class="banner">Versión de prueba: sincroniza únicamente con radar-empleo-2.0. Exporta un respaldo antes de probar. Ninguna oferta se verifica ni se postula automáticamente.</div>'+vBanner()+'<main>'+vVista()+'</main>'+vModal();
+  return '<header class="top"><div class="top-row"><div class="brand"><h1>Radar Empleo Pro</h1><small>2.0 · gratuita · desarrollo</small></div><div class="who" role="group" aria-label="Perfil activo">'+who+'</div>'+vThemeSelector()+'</div><nav class="tabs" aria-label="Secciones">'+tabs+'<a class="btn small" href="community/">Edición Comunidad ↗</a></nav></header><div class="banner">Versión de prueba: sincroniza únicamente con radar-empleo-2.0. Exporta un respaldo antes de probar. Ninguna oferta se verifica ni se postula automáticamente.</div>'+vBanner()+'<main>'+vVista()+'</main>'+vModal();
 }
 function vBanner(){
   if(!S.ready) return '<div class="banner">Cargando…</div>';
