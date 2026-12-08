@@ -15,6 +15,10 @@ de instalación que siguen describen la versión estable; **no usarlas para publ
 - **Pro** (`docs/index.html`): Luz y Cristian, CVs, matching privado, IA opcional, bóveda y seguimiento completo.
 - **Comunidad** (`docs/community/index.html`): interfaz ligera sin IA local, sin CVs ni acceso a la bóveda Pro; país actual → RD, preferencias opcionales y seguimiento sencillo. Consultar [alcance del piloto](COMUNIDAD.md).
 
+Comunidad incorpora guardado y copias cifradas con contraseña, recuperación confirmada y una generación
+anterior local. Consulta [seguridad y recuperación](SEGURIDAD-COMUNIDAD.md) antes de compartir el piloto;
+no hay sincronización automática ni recuperación de contraseñas olvidadas.
+
 ## Versión estable: guía original
 
 Busca vacantes remotas todos los días, las filtra con las reglas de Luz y de Cristian, avisa al teléfono y ayuda a preparar el CV, la carta y las respuestas de cada postulación. No necesita ninguna membresía de IA ni que la PC esté encendida.

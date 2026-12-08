@@ -31,7 +31,7 @@ test('preferences are not age or pension exclusions and unknown pay is not assum
 });
 test('community frontend never imports Pro storage, vault, tokens or AI integrations',()=>{
   const app=fs.readFileSync('docs/community/community.js','utf8'),html=fs.readFileSync('docs/community/index.html','utf8');
-  assert.ok(app.includes("const COMMUNITY_KEY='radar-community.v1'"));
+  const storage=fs.readFileSync('docs/community/storage.js','utf8');assert.ok(storage.includes("LEGACY='radar-community.v1'"));assert.ok(storage.includes("KEY='radar-community.v2'"));
   for(const forbidden of ['radar-libre.v1','boveda.json','radar-vault-token','generativelanguage.googleapis.com','11434','intelligence-ui.js'])assert.ok(!app.includes(forbidden)&&!html.includes(forbidden));
-  assert.ok(!html.includes('type="file"'));assert.ok(!html.includes('fonts.googleapis'));
+  assert.ok(html.includes('accept="application/json,.json"'));assert.ok(!html.includes('fonts.googleapis'));
 });

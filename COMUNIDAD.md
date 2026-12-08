@@ -66,19 +66,34 @@ de todas las fuentes o sectores y los ATS admitidos siguen siendo los documentad
 
 ## Privacidad y persistencia real del piloto
 
-`radar-community.v1` es una clave independiente de `radar-libre.v1`. No se migra ni se importa nada de Pro.
+`radar-community.v2` y `radar-community.v2.previous` contienen exclusivamente datos comunitarios cifrados.
+El piloto anterior `radar-community.v1` se migra después de validar y guardar una copia cifrada recuperable.
+No se migra ni se importa nada de Pro ni se lee `radar-libre.v1`.
 Solo el tema visual puede compartirse mediante `radar.theme`. No hay red para IA ni un backend con CVs.
 Las preferencias y las etapas de cada navegador no se envían al repositorio ni a otra persona.
 
-**Limitaciones importantes:** este primer piloto usa almacenamiento local sin cifrado para preferencias
-y etapas; no guarda CVs. No hay sincronización, cuentas, respaldo automático ni importación/exportación
-comunitaria todavía. Borrar los datos del navegador puede borrar el seguimiento. No se promete seguridad
-frente a otra persona con acceso al mismo dispositivo desbloqueado. La interfaz muestra estas limitaciones.
+El guardado automático cifra preferencias y etapas con AES-256-GCM, clave derivada con PBKDF2-SHA-256
+(600000 iteraciones), salt de 16 bytes y nonce nuevo de 12 bytes por guardado. La clave de sesión no es
+extraíble y se conserva solo en memoria; Radar no guarda ni envía la contraseña. La interfaz requiere
+desbloquear los datos y permite descargar/restaurar copias cifradas con confirmación antes de sustituir datos.
+Se mantiene una generación anterior cifrada y se detectan conflictos entre pestañas. Ver
+[seguridad y recuperación](SEGURIDAD-COMUNIDAD.md) para los detalles y límites.
+
+**Limitaciones importantes:** no hay sincronización ni cuentas. La copia anterior del navegador no es
+un respaldo externo: borrar sus datos puede eliminar ambas. Hay que descargar una copia y conservar su
+contraseña. Si se olvida, no podemos recuperar el contenido. No se protege una sesión desbloqueada frente
+a software malicioso ni a alguien con acceso al dispositivo. Comunidad sigue sin guardar CVs.
 Un enlace estático compartido no restringe acceso a un grupo: esta edición todavía no implementa invitaciones
 ni control de acceso. El catálogo contiene únicamente datos públicos de vacantes.
 
-Antes de compartir un piloto estable con miembros reales, revisar guardado cifrado, recuperación de datos,
-pruebas de usabilidad con el grupo y sus países reales, y una política de distribución/privacidad acordada.
+La separación entre claves Pro y Comunidad no es aislamiento de origen: si se alojan en el mismo dominio,
+una vulnerabilidad en código de ese origen podría alcanzar otros datos del navegador. Antes de compartir
+la edición comunitaria se recomienda un origen diferente para su alojamiento, sin desplegarlo todavía.
+Este cambio no cifra el almacenamiento local ni los respaldos históricos de Pro: no los modifica.
+
+Antes de compartir un piloto estable con miembros reales, revisar el modelo de amenazas, realizar una
+revisión de seguridad independiente, probar usabilidad/recuperación con el grupo y sus países reales,
+y acordar una política de distribución/privacidad y alojamiento separado.
 No hay instaladores, publicación en tiendas ni PWA offline implementados en este cambio.
 Tampoco se pretende ejecutar la búsqueda diaria en el teléfono: sigue siendo responsabilidad del servidor.
 
@@ -99,5 +114,12 @@ para comprobación comunitaria. No escribe datos de prueba en el repositorio: to
 móvil 390×844, 60 ofertas ficticias, carga por grupos, persistencia hasta entrenamiento, temas, aislamiento
 de claves Pro, ausencia de peticiones a bóveda/perfiles personales y ausencia de errores JS/desbordamiento.
 También se vuelven a ejecutar las pruebas visuales Pro. Ninguna prueba usa CVs o credenciales reales.
+
+`tests/community-storage.test.cjs` verifica cifrado autenticado, clave no extraíble, nonce nuevo, datos
+antiguos, rechazo de archivos manipulados/Pro, errores de cuota, orden de guardados, conflictos y recuperación.
+`tests/community-recovery-browser.cjs` comprueba migración, descarga real de una copia ficticia cifrada,
+contraseña incorrecta, cancelación, restauración confirmada, copia local dañada, dos pestañas reales y
+fallo simulado de almacenamiento con rescate de cambios aún no guardados. Comprueba que contraseñas y
+datos de seguimiento no aparecen en peticiones de red.
 
 Próximos pasos requieren validación de producto y autorización de distribución, no un despliegue automático.
