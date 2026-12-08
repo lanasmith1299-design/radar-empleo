@@ -1,0 +1,60 @@
+# Piloto Pro privado
+
+Esta copia es una prueba de interfaz con datos completamente ficticios. No es el
+Radar de producción ni una nueva búsqueda de ofertas reales. El propietario
+puede probar el modo claro/oscuro, filtros, matching explicable y seguimiento
+de una postulación simulada hasta contratación y entrenamiento.
+
+## Exportación
+
+Ejecutar `python tools/preparar_piloto.py --destino RUTA_NUEVA/dist` desde la
+rama `radar-empleo-2.0`. El destino debe ser nuevo: el exportador falla si existe
+para evitar mezclar archivos antiguos o privados. Solo lee la plantilla HTML,
+seis recursos públicos explícitos y el código de protección del piloto.
+Nunca lee `docs/data`, CVs, configuraciones personales, bóveda ni respaldos.
+
+El paquete incluye seis anuncios inventados, dos perfiles genéricos y un CV
+marcado como ficticio. Incluye ejemplos de país restringido, país incierto,
+pago inferior al mínimo y anuncio cerrado; los dos ejemplos restantes permiten
+probar la bandeja preseleccionada. Las fechas pertenecen a la generación del
+ejemplo, no a anuncios reales. La comprobación simulada caduca con la misma
+ventana de 48 horas que utiliza la app: regenerar el paquete para otra prueba.
+
+## Protección y límites
+
+El alojamiento debe quedar privado y en un origen distinto de producción. Los
+datos de demostración usan otra clave de almacenamiento. No se deben introducir
+datos personales; esta copia no sirve para trabajar con CVs reales. No se copian
+archivos cifrados ni datos reales de seguimiento.
+
+Las pantallas de archivos, ajustes privados e IA muestran avisos de prueba.
+Las acciones y cambios permitidos se limitan explícitamente a navegación,
+filtros y etapas; los campos de texto ajenos a filtros quedan desactivados.
+Se bloquean enlaces salientes, la consulta inicial de la bóveda y los servicios
+externos mediante CSP. No hay tokens, notificaciones ni envíos a empresas.
+Los cambios simulados de etapa se guardan localmente en el navegador: no hay
+sincronización ni importación/exportación en este piloto.
+
+La edición Comunidad se mantiene aparte y no se publica en este paquete. La
+app original conserva íntegramente sus funciones. Esta prueba no certifica la
+seguridad de la app Pro para compartir CVs reales. Instalarla en distintos
+sistemas y sincronizar datos privados siguen siendo trabajos separados.
+
+## Validación
+
+`python -m unittest discover -s tests -p 'test_pilot.py'` verifica la lista de
+archivos, ausencia de nombres originales/bóveda y rechazo de destinos usados.
+`node tests/pilot-browser.cjs URL` comprueba la app en escritorio y móvil,
+temas, filtros, perfiles, etapas y persistencia; requiere Playwright y Edge
+disponibles localmente. No añade dependencias obligatorias a Radar.
+
+También deben pasar los controles Python/Node existentes. La publicación privada
+se realiza desde un repositorio de alojamiento separado: no requiere modificar
+`main`, activar búsquedas diarias ni desplegar GitHub Pages.
+
+El piloto pasó 23 pruebas Python, 26 pruebas Node y el recorrido de navegador
+en anchos de 1440 y 390 píxeles. En este entorno, la publicación quedó pendiente:
+el helper rechazó dos credenciales recién emitidas como vencidas. El sitio se
+registró con audiencia exclusiva del propietario, sin grupos ni visitantes,
+y quedó sin publicar. La vista previa local sí funciona. No cambiar la hora
+del dispositivo ni ampliar permisos para remediar este fallo.
