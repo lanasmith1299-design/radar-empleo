@@ -1,0 +1,125 @@
+# Cobertura de fuentes — Radar Empleo 2.0
+
+## Diagnóstico del estado anterior
+
+La versión inspeccionada no tenía solo Himalayas: contenía ocho adaptadores. El JSON público examinado
+incluía anuncios de Remotive, Himalayas, Jobicy, Remote OK, We Work Remotely, Working Nomads, Sagan y Scale Army.
+Himalayas predominaba entre los anuncios que pasaban los filtros. Sagan presentaba un error de respuesta XML.
+No se atribuye ese predominio a un fallo único sin evidencia: reglas, país, fecha, descripción disponible,
+duplicados, prioridad de consultas y método de comprobación afectan a qué ofertas se muestran.
+
+El código anterior recorría las fuentes en bloque y conservaba la primera copia con igual empresa/título.
+Una copia incompleta podía preceder a la original, y las páginas sin JobPosting legible no se comprobaban
+aunque existiera un API público original. Añadir nombres a la interfaz no resolvería esos cuellos de botella.
+
+## Diez fuentes adicionales integradas
+
+| Fuente | Acceso de lectura | Alcance y límites |
+|---|---|---|
+| [Arbeitnow](https://www.arbeitnow.com/api/job-board-api) | API pública, primera página | Solo registros con `remote: true`; suele incluir restricciones europeas. No se presume Worldwide. |
+| [Jobspresso](https://jobspresso.co/feed/?post_type=job_listing) | RSS público, 20 publicaciones actuales | Conserva empresa, ubicación publicada y descripción. Es agregador, no prueba original automática. |
+| [SupportYourApp](https://apply.workable.com/supportyourapp/) | Widget público Workable y detalle por publicación | Soporte; consolida filas repetidas por país y limita detalles a ocho por ejecución. No se admiten idiomas/llamadas que contradigan el perfil. |
+| [Boldr](https://apply.workable.com/boldr-1/) | Widget público Workable y detalle por publicación | Operaciones, cuentas y soporte; países y contratos dependen del anuncio. Ocho detalles como máximo. |
+| [Wing Assistant](https://jobs.lever.co/getwingapp) | Postings API pública de Lever | Solo modalidad `remote`; salario estructurado conserva moneda y período. No se acepta Filipinas/EE. UU. como si fuera RD. |
+| [5CA](https://jobs.5ca.com/jobs-at-5ca/) | Job Board API pública Greenhouse | Gaming/soporte. Listas LATAM se respetan: la consultada no incluía RD, por lo que no basta la etiqueta regional. |
+| [Canonical](https://canonical.com/careers) | Job Board API pública Greenhouse | Incluye áreas administrativas además de técnicas. Se mantienen exclusiones de ingeniería, títulos, idiomas y demás reglas. |
+| [GitLab](https://about.gitlab.com/jobs/) | Job Board API pública Greenhouse | Publicaciones originales de distintos departamentos; no se confunde empresa distribuida con países sin restricciones. |
+| [Customer.io](https://customer.io/careers) | Job Board API pública Greenhouse | SaaS, operaciones y soporte; las restricciones por región siguen vigentes. |
+| [WeTravel](https://jobs.ashbyhq.com/wetravel) | Public Job Posting API de Ashby | Solo publicaciones listadas y con `isRemote: true`. No se añade LATAM ni Worldwide como valor por defecto. |
+
+Son **dos bolsas y ocho empleadores**, no diez bolsas ni tres sistemas ATS contados artificialmente como diez fuentes.
+Se mantienen intactas las ocho fuentes anteriores: total configurado, **18**.
+Las interfaces son de lectura sin claves ni servicios de pago obligatorios; su disponibilidad puede cambiar.
+No se utiliza LinkedIn/Indeed con scraping, ni APIs de pago, cuentas ajenas, CAPTCHA o mecanismos de evasión.
+Endpoints antiguos de SupportNinja/ModSquad devolvían 404 y otras alternativas estaban vacías; no se añadieron para inflar la cifra.
+
+## Comprobación del original
+
+Las APIs públicas de empleadores publican puestos activos, descripciones y ubicaciones. Cuando un adaptador
+admitido obtiene una publicación completa, se registra en memoria su URL, título, fuente y URL de evidencia.
+Solo esa publicación exacta puede comprobarse por ese resultado. La evidencia se descarta al iniciar otra búsqueda
+y al volver a consultar esa fuente; no se conserva como si fuera una verificación nueva tras un fallo posterior.
+Las APIs no se vuelven a descargar por cada puesto: una respuesta completa del empleador puede validar sus anuncios
+sin gastar el cupo de comprobaciones HTML. No se utilizan datos personales ni CVs en el servidor.
+
+El resultado indica `method: employer_public_api`, fecha real de consulta y `proof_url`. Significa anuncio activo
+en la API original, **no** formulario interactivo probado, adecuación al CV o autorización para mudarse.
+Después se vuelven a aplicar las mismas reglas sobre la descripción original y el salario confirmado.
+No se suman requisitos de publicaciones distintas ni se deduce que todos los puestos de una empresa acepten RD.
+
+Las bolsas siguen necesitando llegar al anuncio original: HTTP 200 o una copia del agregador no bastan.
+Se pueden seguir enlaces de postulación a ATS admitidos desde una página que identifique el mismo puesto,
+incluso si el agregador no publicó JobPosting. La comprobación final conserva sus validaciones originales.
+Las URLs usan HTTPS, lista de dominios admitidos, ausencia de credenciales y límites de tamaño/tiempo.
+
+## Cobertura sin monopolizar el presupuesto
+
+- Candidatos intercalados entre fuentes, no todos los de Himalayas antes que el resto.
+- Deduplicación compatible con el identificador anterior de empresa/título. Se prefiere información geográficamente
+  no excluida, original comprobable y descripción más completa; se conserva `fuentes_detectadas` para la procedencia.
+- No se mezclan países, salarios ni requisitos de copias distintas. Dentro de Workable sí se consolidan filas con el
+  **mismo shortcode original**, evitando varias descargas del mismo anuncio por aparecer bajo distintos países.
+- Workable prioriza detalles con posibilidad geográfica desde RD y los más recientes, con tope configurable por fuente.
+  Una publicación repetida no recibe una fecha nueva: se conserva la fecha del detalle original cuando está disponible.
+- Himalayas conserva resultados de consultas que sí respondieron cuando otras fallan y se marca como parcial.
+  Tiene presupuesto de 120 segundos (`RADAR_TIEMPO_HIMALAYAS`), timeout por consulta de hasta 20 segundos y no reintenta
+  indefinidamente. Un fallo no elimina los resultados de las demás fuentes.
+- Nuevas peticiones: timeout de 12 segundos, una tentativa y máximo de 12 MB por respuesta. Se mantienen las cuatro
+  consultas de Remotive. No se introducen dependencias Python nuevas.
+- Trabajo original reciente y datos suficientes no garantizan pasar las reglas individuales: salario no confirmado,
+  llamadas, licencias, idiomas o países incompatibles siguen excluyendo o dejando fuera de recomendaciones.
+
+## Diagnóstico visible
+
+La pantalla principal incluye cobertura por fuente y filtro de procedencia. Distingue:
+
+- Respuesta recibida, parcial o fuente no disponible.
+- Publicaciones remotas normalizadas recibidas, recientes, únicas guardadas y anuncios originales comprobados.
+- Resultados que pasan reglas, tienen dudas o quedan excluidos para el perfil activo.
+- Datos ausentes de búsquedas antiguas se muestran con una raya, no como cero.
+
+Las estadísticas se refieren a esa búsqueda, no al archivo histórico completo ni a un matching CV realizado en servidor.
+El filtro por fuente también reconoce procedencias de duplicados. No se cambian claves de almacenamiento, CVs,
+respaldos o reglas del usuario para lograr más resultados.
+
+## Auditoría real y pruebas
+
+Se ejecutó `python buscador/auditar_fuentes.py --live --output test-results/source-health.json`.
+Las diez fuentes adicionales respondieron y sus adaptadores devolvieron registros remotos. En esa instantánea:
+
+| Fuente | Registros remotos normalizados recibidos |
+|---|---:|
+| Arbeitnow | 18 |
+| Jobspresso | 20 |
+| SupportYourApp | 72 |
+| Boldr | 11 |
+| Wing Assistant | 364 |
+| 5CA | 5 |
+| Canonical | 290 |
+| GitLab | 215 |
+| Customer.io | 18 |
+| WeTravel | 18 |
+
+Son conteos de acceso y normalización, **no 1031 ofertas compatibles ni ofertas recomendadas**. Incluyen
+publicaciones antiguas o con países/requisitos que pueden excluirlas. El resultado es una instantánea, no una promesa
+de disponibilidad futura. SupportYourApp, Arbeitnow y Jobspresso tienen cobertura parcial por cupo/paginación.
+
+El auditor solo consulta fuentes y escribe estadísticas en la ruta indicada; no modifica `docs/data`, no abre CVs,
+no sincroniza bóvedas y no envía ntfy. También acepta `--fixtures` para pruebas sin internet. El JSON de diagnóstico
+queda en `test-results/`, ignorado por Git; no se han subido los anuncios descargados en la auditoría.
+
+```text
+python -m compileall -q buscador
+python -m unittest discover -s tests -p 'test_*.py'
+node --test tests/*.test.cjs
+```
+
+21 grupos Python y 26 Node aprobados: formatos de los seis tipos de adaptador, 18 fuentes extremo a extremo sin red,
+detalle Workable activo/coincidente, deduplicación por shortcode, fecha original, procedencias, fallo parcial de Himalayas,
+prueba original ligada a URL/título, descarte de evidencia anterior, país, salario, voz y credenciales sin relajar reglas,
+renderizado seguro del diagnóstico y filtro de fuentes combinado con salario.
+La vista de escritorio/Android se comprueba con `tests/browser-smoke.cjs`; se conservan las pruebas de privacidad y recuperación.
+
+No se ha ejecutado otra búsqueda Remotive para la auditoría, no se han generado avisos y no se ha desplegado ni fusionado
+con `main`. Para que la app de producción muestre las nuevas fuentes hace falta autorizar su actualización y ejecutar
+el buscador actualizado. Hasta entonces, los datos públicos guardados pueden seguir mostrando las ocho fuentes anteriores.

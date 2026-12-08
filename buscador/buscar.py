@@ -22,8 +22,10 @@ import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from itertools import zip_longest
 from intelligence import SEARCHES, analyze, geography
-from verification import verify
+from verification import clear_originals, has_original, verify
+from extra_sources import SourceBatch, build_sources
 from community import COMMUNITY_SEARCHES, candidate as community_candidate, original_evidence, public_feed
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -60,7 +62,7 @@ def contiene(texto_norm, palabras):
     return [p for p in palabras if norm(p) and norm(p) in texto_norm]
 
 
-def pedir(url, nombre_fixture=None, json_esperado=True, intentos=2):
+def pedir(url, nombre_fixture=None, json_esperado=True, intentos=2, timeout=40, max_bytes=20000000):
     """Descarga una URL (o lee una respuesta guardada si RADAR_FIXTURES está definido)."""
     if FIXTURES:
         ruta = os.path.join(FIXTURES, nombre_fixture or "")
@@ -73,8 +75,11 @@ def pedir(url, nombre_fixture=None, json_esperado=True, intentos=2):
     for i in range(intentos):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json, application/rss+xml, */*"})
-            with urllib.request.urlopen(req, timeout=40) as r:
-                data = r.read().decode("utf-8", "replace")
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                raw = r.read(max_bytes + 1)
+                if len(raw) > max_bytes:
+                    raise ValueError('Respuesta pública demasiado grande')
+                data = raw.decode("utf-8", "replace")
             return json.loads(data) if json_esperado else data
         except Exception as e:  # noqa: BLE001
             ultimo = e
@@ -218,11 +223,20 @@ def fuente_remotive():
 
 def fuente_himalayas(busquedas):
     vistos = {}
+    exitos, fallos = 0, 0
+    limite = time.monotonic() + int(os.environ.get('RADAR_TIEMPO_HIMALAYAS', '120'))
     for i, q in enumerate(busquedas):
+        if not FIXTURES and time.monotonic() >= limite:
+            break
         params = urllib.parse.urlencode({"q": q, "country": "DO", "sort": "recent"})
         try:
-            data = pedir("https://himalayas.app/jobs/api/search?" + params, "himalayas-%d.json" % i)
+            data = pedir("https://himalayas.app/jobs/api/search?" + params, "himalayas-%d.json" % i, intentos=1, timeout=max(1, min(20, limite - time.monotonic())))
+            exitos += 1
         except FileNotFoundError:
+            continue
+        except Exception as error:
+            fallos += 1
+            print('Consulta Himalayas no disponible:', str(error)[:100], file=sys.stderr)
             continue
         jobs = data.get("jobs") if isinstance(data, dict) else data
         for j in jobs or []:
@@ -254,7 +268,9 @@ def fuente_himalayas(busquedas):
                 "descripcion_completa": bool(descripcion),
             }
         time.sleep(0 if FIXTURES else 2)
-    return list(vistos.values())
+    if not exitos and fallos:
+        raise RuntimeError('No respondió ninguna consulta de Himalayas')
+    return SourceBatch(vistos.values(), consultas_ok=exitos, consultas_fallidas=fallos, parcial=bool(fallos or not FIXTURES and exitos < len(busquedas)))
 
 
 def fuente_jobicy():
@@ -720,7 +736,44 @@ def url_pages():
 
 
 # ---------------------------------------------------------------- principal
+def fuentes_extra():
+    return build_sources(pedir, os.path.join(RAIZ, 'config', 'fuentes.json'))
+
+
+def preparar_candidatos(lotes, informe, dias_max):
+    elegidas = {}
+    for fila in zip_longest(*lotes):
+        for vacante in fila:
+            if not vacante or not vacante.get('puesto') or not vacante.get('url'):
+                continue
+            fuente = vacante['fuente']
+            fecha = a_fecha(vacante.get('publicada'))
+            if fecha and (AHORA - fecha).days > dias_max:
+                informe[fuente]['omitidas_antiguas'] += 1
+                continue
+            informe[fuente]['recientes'] += 1
+            clave = slug((vacante.get('empresa') or '') + ' ' + vacante['puesto'])
+            vacante['fuentes_detectadas'] = [fuente]
+            anterior = elegidas.get(clave)
+            if anterior:
+                origenes = list(dict.fromkeys(anterior['fuentes_detectadas'] + [fuente]))
+                def calidad(item):
+                    geo = geography(item.get('ubicacion'), limpiar_html(item.get('descripcion')))
+                    return (geo['status'] != 'ineligible', has_original(item), len(limpiar_html(item.get('descripcion'))))
+                if calidad(vacante) > calidad(anterior):
+                    informe[anterior['fuente']]['duplicadas'] += 1
+                    vacante['fuentes_detectadas'] = origenes
+                    elegidas[clave] = vacante
+                else:
+                    informe[fuente]['duplicadas'] += 1
+                    anterior['fuentes_detectadas'] = origenes
+            else:
+                elegidas[clave] = vacante
+    return list(elegidas.values())
+
+
 def main():
+    clear_originals()
     with open(CONFIG, encoding="utf-8") as f:
         cfg = json.load(f)
     comunes, perfiles = cfg["comunes"], cfg["perfiles"]
@@ -752,14 +805,17 @@ def main():
         "Sagan Recruitment": fuente_sagan,
         "Scale Army": fuente_scalearmy,
     }
-    crudas, informe = [], {}
+    fuentes.update(fuentes_extra())
+    webs_existentes = {'Remotive': 'https://remotive.com', 'Himalayas': 'https://himalayas.app', 'Jobicy': 'https://jobicy.com', 'Remote OK': 'https://remoteok.com', 'We Work Remotely': 'https://weworkremotely.com', 'Working Nomads': 'https://www.workingnomads.com', 'Sagan Recruitment': 'https://saganrecruitment.com', 'Scale Army': 'https://jobs.ashbyhq.com/Scale%20Army%20Careers'}
+    lotes, informe = [], {}
     for nombre, fn in fuentes.items():
+        base_informe = {'web': getattr(fn, 'web', webs_existentes.get(nombre, '')), 'recientes': 0, 'omitidas_antiguas': 0, 'duplicadas': 0, 'guardadas_hoy': 0, 'verificadas_original': 0, 'perfiles': {pid: {'cumple': 0, 'revisar': 0, 'excluida': 0} for pid in perfiles}}
         try:
             lista = fn()
-            informe[nombre] = {"ok": True, "vacantes": len(lista)}
-            crudas.extend(lista)
+            informe[nombre] = dict(base_informe, ok=True, vacantes=len(lista), **getattr(lista, 'metadata', {}))
+            lotes.append(lista)
         except Exception as e:  # noqa: BLE001
-            informe[nombre] = {"ok": False, "error": str(e)[:200]}
+            informe[nombre] = dict(base_informe, ok=False, vacantes=0, error=str(e)[:200])
             print("Fuente con error:", nombre, e, file=sys.stderr)
 
     anterior = {}
@@ -772,6 +828,7 @@ def main():
             anterior = {}
 
     dias_max = max([comunes.get("dias_maximos", 10)] + [p.get("dias_maximos", 10) for p in perfiles.values()])
+    crudas = preparar_candidatos(lotes, informe, dias_max)
     nuevas = {pid: [] for pid in perfiles}
     resultado = {}
     comprobaciones = 0
@@ -808,14 +865,15 @@ def main():
             continue
         revision = {"status": "unknown", "reason": "Fuera del presupuesto de comprobación de esta búsqueda"}
         es_pro = any(item['estado'] != 'excluida' for item in evals.values())
-        revisar_pro = es_pro and comprobaciones < int(os.environ.get('RADAR_MAX_COMPROBACIONES', '80')) and time.monotonic() < limite_comprobacion
-        revisar_comunidad = not es_pro and comprobaciones_comunidad < int(os.environ.get('RADAR_MAX_COMUNIDAD', '20')) and community_candidate(v, comunes)
+        original_api = has_original(v)
+        revisar_pro = es_pro and (original_api or comprobaciones < int(os.environ.get('RADAR_MAX_COMPROBACIONES', '80')) and time.monotonic() < limite_comprobacion)
+        revisar_comunidad = not es_pro and (original_api or comprobaciones_comunidad < int(os.environ.get('RADAR_MAX_COMUNIDAD', '20'))) and community_candidate(v, comunes)
         if revisar_pro or revisar_comunidad:
             inicio_comprobacion = time.monotonic()
             revision, posting = verify(v, offline=bool(FIXTURES))
-            if revisar_pro:
+            if revisar_pro and not original_api:
                 comprobaciones += 1
-            else:
+            elif not original_api:
                 comprobaciones_comunidad += 1
                 limite_comprobacion += time.monotonic() - inicio_comprobacion
             if posting and posting.get('description'):
@@ -854,6 +912,7 @@ def main():
             "revision": revision,
             "id": vid,
             "fuente": v["fuente"],
+            "fuentes_detectadas": v.get('fuentes_detectadas') or [v['fuente']],
             "url": revision.get('url', v['url']) if revision['status'] == 'accessible' else v['url'],
             "url_fuente": v['url'],
             "puesto": v["puesto"].strip(),
@@ -873,6 +932,11 @@ def main():
             "perfiles": evals,
         }
         resultado[vid] = registro
+        estado_fuente = informe[v['fuente']]
+        estado_fuente['guardadas_hoy'] += 1
+        estado_fuente['verificadas_original'] += int(revision['status'] == 'accessible')
+        for pid, evaluacion in evals.items():
+            estado_fuente['perfiles'][pid][evaluacion['estado']] += 1
         for pid, e in evals.items():
             if e["estado"] == "cumple" and revision['status'] == 'accessible' and vid not in anterior:
                 nuevas[pid].append(registro)
@@ -909,7 +973,7 @@ def main():
         "schema_version": 2,
         "actualizado": AHORA.isoformat(),
         "fuentes": informe,
-        "aviso": "Datos de Remotive, Himalayas, Jobicy, Remote OK, We Work Remotely y Working Nomads. Cada vacante enlaza a su fuente.",
+        "aviso": "Fuentes públicas: " + ', '.join(fuentes) + '. Cada vacante enlaza a su publicación original y conserva su procedencia.',
         "vacantes": lista,
     }
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True)

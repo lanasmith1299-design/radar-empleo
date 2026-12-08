@@ -1,7 +1,7 @@
 'use strict';
 const intelligenceViews={};
 function intelligenceYears(){try{return localStorage.getItem('radar.intel.years.'+S.pid)||'';}catch{return '';}}
-function intelligenceState(){return intelligenceViews[S.pid]||(intelligenceViews[S.pid]={country:'DO',geoStatus:'',experience:'',category:'',currency:'',period:'',minimum:'',unknown:true,years:intelligenceYears(),cv:'',sort:'priority'});}
+function intelligenceState(){return intelligenceViews[S.pid]||(intelligenceViews[S.pid]={country:'DO',source:'',geoStatus:'',experience:'',category:'',currency:'',period:'',minimum:'',unknown:true,years:intelligenceYears(),cv:'',sort:'priority'});}
 let intelligenceSourceData=null,intelligenceSourceIndex=new Map();
 function intelligenceJob(job){if(intelligenceSourceData!==S.data){intelligenceSourceData=S.data;intelligenceSourceIndex=new Map(((S.data&&S.data.vacantes)||[]).map(item=>[item.id,item]));}const original=intelligenceSourceIndex.get(job.id);return Object.assign({},original||{},job,{ubicacion:original?.ubicacion||job.ubicacion||'',pago_texto:original?.pago_texto||job.pago||''});}
 function intelligenceProfile(){return Object.assign({},P(),{country:intelligenceState().country,years:intelligenceState().years});}
@@ -11,6 +11,7 @@ function vIntelligenceFilters(){
   const state=intelligenceState();
   return '<section class="intelligence-hero"><div><span class="eyebrow">TU PRÓXIMO PASO EMPIEZA AQUÍ</span><h2>Menos ruido.<br>Más oportunidades reales.</h2><p>Radar Intelligence organiza las ofertas; tú verificas y decides.</p></div><div class="privacy-badge"><span aria-hidden="true">◈</span><strong>Tu carrera, tus datos</strong><span>CVs y matching en tu dispositivo.<br>Sin API ni membresía obligatoria.</span></div></section><section class="card pad stack" aria-label="Radar Intelligence"><div class="row between"><div><h2>Radar Intelligence <span class="pill p-acc">2.0</span></h2><p class="muted small">Filtros adicionales a tus reglas. Las regiones amplias no confirman país ni permiso laboral.</p></div><button class="btn small" type="button" data-intel-reset>Restablecer filtros</button></div><div class="intelligence-filters">'+
     intelligenceSelect('country','País / territorio',Object.keys(RadarIntelligence.countries).map(code=>[code,code+' · '+RadarIntelligence.countries[code][0]]))+
+    intelligenceSelect('source','Fuente de búsqueda',[['','Todas las fuentes'],...Object.keys(S.data?.fuentes||{}).sort().map(name=>[name,name])])+
     intelligenceSelect('geoStatus','Elegibilidad publicada',[['','Cualquier elegibilidad'],['eligible','País mencionado'],['review','Confirmar región / autorización'],['ineligible','País restringido / excluido'],['unknown','Sin información']])+
     intelligenceSelect('experience','Experiencia',[['','Todos los niveles'],['none','Sin experiencia'],['optional','No obligatoria / deseable'],['1to2','1–2 años mínimos'],['3to5','3–5 años mínimos'],['6plus','Más de 5 años'],['unknown','No indicada']])+
     intelligenceSelect('category','Área de trabajo',[['','Todas las áreas'],...Object.entries(RadarIntelligence.labels)])+
@@ -24,8 +25,8 @@ function vIntelligenceFilters(){
 }
 function filterIntelligence(jobs){
   const state=intelligenceState(),resume=intelligenceCv()?.contenido||'';
-  const rows=jobs.map(job=>{const raw=intelligenceJob(job);return {job,info:RadarIntelligence.analyze(raw,state.country),raw};}).filter(({info})=>
-    (!state.geoStatus||info.geography.status===state.geoStatus)&&(!state.experience||info.experience.level===state.experience)&&(!state.category||info.category===state.category)&&(!state.currency||info.salary.currency===state.currency)&&(!state.period||info.salary.period===state.period)&&
+  const rows=jobs.map(job=>{const raw=intelligenceJob(job);return {job,info:RadarIntelligence.analyze(raw,state.country),raw};}).filter(({info,raw})=>
+    (!state.source||raw.fuente===state.source||raw.fuentes_detectadas?.includes(state.source))&&(!state.geoStatus||info.geography.status===state.geoStatus)&&(!state.experience||info.experience.level===state.experience)&&(!state.category||info.category===state.category)&&(!state.currency||info.salary.currency===state.currency)&&(!state.period||info.salary.period===state.period)&&
     (state.minimum===''||(info.salary.hourlyMin==null?state.unknown:info.salary.hourlyMin>=Number(state.minimum))));
   if(state.sort==='salary')rows.sort((first,second)=>(second.info.salary.hourlyMin??-1)-(first.info.salary.hourlyMin??-1));
   if(state.sort==='match')rows.sort((first,second)=>(RadarIntelligence.match(second.raw,resume,intelligenceProfile()).score??-1)-(RadarIntelligence.match(first.raw,resume,intelligenceProfile()).score??-1));

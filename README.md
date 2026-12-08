@@ -19,6 +19,16 @@ Comunidad incorpora guardado y copias cifradas con contraseña, recuperación co
 anterior local. Consulta [seguridad y recuperación](SEGURIDAD-COMUNIDAD.md) antes de compartir el piloto;
 no hay sincronización automática ni recuperación de contraseñas olvidadas.
 
+### Cobertura ampliada: 18 fuentes
+
+Se conservan las ocho fuentes del buscador y se añaden Arbeitnow, Jobspresso, SupportYourApp, Boldr,
+Wing Assistant, 5CA, Canonical, GitLab, Customer.io y WeTravel. Son dos bolsas y ocho tableros directos,
+no diez bolsas independientes. Todas pasan por las reglas existentes; no se presume elegibilidad en RD
+por decir LATAM, Worldwide o remoto. Ver [fuentes, pruebas y límites](FUENTES.md).
+
+La pantalla de vacantes incluye diagnóstico por fuente y filtro de procedencia. Las fuentes pueden
+responder con cero ofertas compatibles: recibidas, recientes, únicas, comprobadas y excluidas son cifras distintas.
+
 ## Versión estable: guía original
 
 Busca vacantes remotas todos los días, las filtra con las reglas de Luz y de Cristian, avisa al teléfono y ayuda a preparar el CV, la carta y las respuestas de cada postulación. No necesita ninguna membresía de IA ni que la PC esté encendida.

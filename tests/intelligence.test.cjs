@@ -48,6 +48,7 @@ function appContext(){
   vm.runInContext(fs.readFileSync('docs/intelligence.js','utf8'),context);
   vm.runInContext(fs.readFileSync('docs/intelligence-ui.js','utf8'),context);
   vm.runInContext(fs.readFileSync('docs/shortlist.js','utf8'),context);
+  vm.runInContext(fs.readFileSync('docs/source-status.js','utf8'),context);
   const html=fs.readFileSync('docs/index.html','utf8'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   vm.runInContext(script.replace(/iniciar\(\);\s*$/,''),context);
   return context;
@@ -82,4 +83,12 @@ test('vault encryption roundtrip and wrong password rejection without live data'
 test('recommendations have no arbitrary cap, reject doubts, preserve first-seen dates and tracking',()=>{
   const context=appContext();
   vm.runInContext(`S.ready=true;STORE.perfiles.luz.cvs.fake={id:'fake',contenido:'Excel billing English Spanish',principal:true};S.data={vacantes:[]};construir();S.jobs=Array.from({length:60},(_,index)=>({id:'job-'+index,puesto:'Billing Specialist '+index,empresa:'Synthetic',ubicacion:'Dominican Republic',descripcion:'Excel billing English Spanish. No experience required.',descripcionCompleta:true,pago:'USD 20/hour',pago_min_hora:20,pago_max_hora:20,estado:'pendiente',auto:'cumple',etapa:'por_revisar',canal:'no-voz',filtro:[{regla:'Sin llamadas',resultado:'cumple'}],creada:new Date().toISOString(),revision:{status:'accessible',checked_at:new Date().toISOString()}}));if(shortlistJobs().length!==60)throw Error('arbitrary cap or missing recommendation');S.jobs[0].revision.status='unknown';S.jobs[1].ubicacion='LATAM';S.jobs[2].etapa='entrenamiento';if(shortlistJobs().length!==57)throw Error('doubt leaked');if(!EN_PROCESO.includes('entrenamiento'))throw Error('training lost');if(!vRadarDates(S.jobs[3]).includes('En Radar desde:'))throw Error('missing first-seen');S.filtro='entrenamiento';if(filtrarJobs().length!==1)throw Error('training filter');`,context);
+});
+test('source coverage distinguishes received, verified, partial and failed without unsafe markup',()=>{
+  const context=appContext();
+  vm.runInContext(`S.data={fuentes:{'Synthetic <source>':{ok:true,vacantes:50,recientes:10,guardadas_hoy:8,verificadas_original:2,parcial:true,perfiles:{luz:{cumple:1,revisar:2,excluida:5}}},'Unavailable':{ok:false,error:'<img src=x>',vacantes:0}}};const html=vSourceCoverage();if(!html.includes('2 fuentes · 1 respondieron')||!html.includes('Parcial')||!html.includes('No disponible')||html.includes('<img src=x>')||!html.includes('Synthetic &lt;source&gt;'))throw Error('invalid coverage rendering');`,context);
+});
+test('source filter includes duplicate provenance without weakening other filters',()=>{
+  const context=appContext();
+  vm.runInContext(`S.data={vacantes:[]};S.jobs=[{id:'synthetic',puesto:'Billing Specialist',fuente:'Wing Assistant',fuentes_detectadas:['Remotive','Wing Assistant'],pago:'USD 20/hour',descripcion:'No experience required.',estado:'pendiente'}];S.filtro='todas';intelligenceState().source='Remotive';if(filtrarJobs().length!==1)throw Error('lost provenance');intelligenceState().source='Another source';if(filtrarJobs().length!==0)throw Error('source filter ignored');intelligenceState().source='Wing Assistant';intelligenceState().minimum='30';intelligenceState().unknown=false;if(filtrarJobs().length!==0)throw Error('salary filter bypassed');`,context);
 });

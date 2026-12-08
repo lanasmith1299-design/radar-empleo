@@ -23,7 +23,7 @@ class IntelligenceTests(unittest.TestCase):
             fixture = {'jobs': [{'id': 2, 'url': 'https://example.invalid/senior', 'title': 'Senior Operations Manager', 'company_name': 'Synthetic Senior', 'candidate_required_location': 'Worldwide', 'description': description}]}
             (root / 'remotive-cs.json').write_text(json.dumps(fixture), encoding='utf8')
             revision = {'status': 'accessible', 'checked_at': search.AHORA.isoformat(), 'url': 'https://jobs.lever.co/synthetic/senior'}
-            with patch.object(search, 'FIXTURES', directory), patch.object(search, 'SALIDA', str(root / 'output.json')), patch.object(search, 'verify', return_value=(revision, posting)) as checker, patch.dict(os.environ, {'RADAR_SIN_AVISOS': '1'}), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            with patch.object(search, 'fuentes_extra', return_value={}), patch.object(search, 'FIXTURES', directory), patch.object(search, 'SALIDA', str(root / 'output.json')), patch.object(search, 'verify', return_value=(revision, posting)) as checker, patch.dict(os.environ, {'RADAR_SIN_AVISOS': '1'}), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(search.main(), 0)
                 self.assertEqual(checker.call_count, 1)
             result = json.loads((root / 'output.json').read_text(encoding='utf8'))
@@ -75,7 +75,7 @@ class IntelligenceTests(unittest.TestCase):
             for filename, company in [('wwr-cs.xml', 'Synthetic WWR'), ('sagan-1.xml', 'Synthetic Sagan')]:
                 (root / filename).write_text('<rss><channel><item><title>' + company + ': Data Entry Specialist</title><link>https://example.invalid/' + filename + '</link><region>Dominican Republic</region><description>' + description + '</description></item></channel></rss>', encoding='utf8')
             output = root / 'output.json'
-            with patch.object(search, 'FIXTURES', directory), patch.object(search, 'SALIDA', str(output)), patch.object(search.urllib.request, 'urlopen', side_effect=AssertionError('Network forbidden')), patch.dict(os.environ, {'RADAR_SIN_AVISOS': '1'}), contextlib.redirect_stdout(io.StringIO()):
+            with patch.object(search, 'fuentes_extra', return_value={}), patch.object(search, 'FIXTURES', directory), patch.object(search, 'SALIDA', str(output)), patch.object(search.urllib.request, 'urlopen', side_effect=AssertionError('Network forbidden')), patch.dict(os.environ, {'RADAR_SIN_AVISOS': '1'}), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(search.main(), 0)
                 first = json.loads(output.read_text(encoding='utf8'))
                 self.assertEqual(len(first['fuentes']), 8)
