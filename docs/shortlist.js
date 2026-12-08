@@ -3,6 +3,7 @@ function shortlistAssessment(job){
   if(['postulada','evaluacion','entrevista','oferta','contratada','entrenamiento','empleada','rechazada','descartada'].includes(job.etapa))return {ready:false,reason:'Ya pertenece al seguimiento'};
   if(job.estado==='excluida'||job.yaNo)return {ready:false,reason:'Excluida o ya no aparece en la fuente'};
   const raw=intelligenceJob(job),info=RadarIntelligence.analyze(raw,intelligenceState().country);
+  if(raw.revision?.status==='closed')return {ready:false,reason:'El anuncio original está cerrado, aunque antes estuviera verificado'};
   const first=Date.parse(raw.vista_primera_vez||job.creada||'');
   if(Number.isFinite(first)&&Date.now()-first>10*86400000&&job.estado!=='verificada')return {ready:false,reason:'Fuera de la ventana de novedades; conservada en historial'};
   if(info.geography.status!=='eligible')return {ready:false,reason:info.geography.label};

@@ -62,11 +62,13 @@ def inspect_page(page, title):
     return {'status': 'unknown', 'reason': 'Página accesible, sin JobPosting identificable del puesto; no basta un HTTP 200'}, None
 
 
-def verify(job, offline=False):
+def verify(job, offline=False, depth=0):
     checked = dt.datetime.now(dt.timezone.utc).isoformat()
     url = job.get('url') or ''
     if offline:
         return dict(status='unknown', reason='Prueba offline: no se consulta el anuncio', checked_at=checked), None
+    if depth > 1:
+        return dict(status='unknown', reason='Cadena de enlaces no comprobable dentro del límite seguro', checked_at=checked), None
     try:
         if not allowed_url(url):
             return dict(status='unknown', reason='Enlace fuera de fuentes y ATS admitidos para comprobación automática', checked_at=checked), None
@@ -90,7 +92,7 @@ def verify(job, offline=False):
                     candidate = urllib.parse.urljoin(final_url, candidate)
                     candidate_host = (urllib.parse.urlsplit(candidate).hostname or '').lower()
                     if any(candidate_host == domain or candidate_host.endswith('.' + domain) for domain in ATS_HOSTS) and allowed_url(candidate):
-                        return verify(dict(job, url=candidate), offline=False)
+                        return verify(dict(job, url=candidate), offline=False, depth=depth + 1)
                 return dict(status='unknown', reason='Solo se pudo leer la copia del agregador; enlace original del empleador no comprobable', checked_at=checked, url=final_url), None
             return dict(result, checked_at=checked, url=final_url), posting
     except urllib.error.HTTPError as error:
