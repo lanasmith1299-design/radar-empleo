@@ -1,0 +1,85 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const radar=require('../docs/intelligence.js');
+test('experience evidence and unknowns',()=>{
+  assert.equal(radar.experience('No prior experience required').level,'none');
+  assert.equal(radar.experience('Experience not required').level,'optional');
+  assert.equal(radar.experience('1–3 years of experience required').min,1);
+  assert.equal(radar.experience('3-5 years of relevant experience').level,'3to5');
+  assert.equal(radar.experience('6+ years experience').level,'6plus');
+  assert.equal(radar.experience('2 years experience preferred').level,'optional');
+  assert.equal(radar.experience('Entry level').level,'unknown');
+});
+test('specific country / territory, region ambiguity and exclusion precedence',()=>{
+  assert.equal(radar.geography('Remote – United States','').status,'ineligible');
+  assert.equal(radar.geography('Puerto Rico','','PR').status,'eligible');
+  assert.equal(radar.geography('Puerto Rico','','US').status,'ineligible');
+  assert.equal(radar.geography('Dominican Republic','').status,'eligible');
+  for(const loc of ['Worldwide','LATAM','Caribbean'])assert.equal(radar.geography(loc,'').status,'review');
+  assert.equal(radar.geography('','Remote').status,'unknown');
+  assert.equal(radar.geography('Worldwide','Must be based in United States').status,'ineligible');
+  assert.equal(radar.geography('Dominican Republic','Not available in Dominican Republic').status,'ineligible');
+  assert.equal(radar.geography('LATAM: Mexico, Colombia','').status,'ineligible');
+  assert.equal(radar.geography('Worldwide (excluding United States)','').status,'review');
+  assert.equal(radar.geography('Remote – California only','').status,'ineligible');
+});
+test('currency and payment period do not imply USD or exchange rates',()=>{
+  const pay=radar.salary({pago:'USD 48k–50k annually'});
+  assert.equal(pay.period,'year');assert.equal(pay.min,48000);assert.equal(pay.hourlyMin,48000/2080);
+  assert.equal(radar.salary({pago:'EUR 20/hour'}).hourlyMin,null);
+  assert.equal(radar.salary({pago:'$20/hour',pago_min_hora:20}).currency,'unknown');
+  assert.equal(radar.salary({pago:'USD 1000/month'}).hourlyMin,1000/173.3);
+});
+test('local matching requires CV, discloses coverage and geographic blocker',()=>{
+  const job={puesto:'Payroll Specialist',ubicacion:'US',descripcion:'Excel, payroll, 2 years of experience required',pago:'USD 20/hour'};
+  assert.equal(radar.match(job,'').score,null);
+  const result=radar.match(job,'Excel and payroll',{years:3,pagoMin:8});
+  assert.equal(result.blocked,true);assert.ok(result.score<100);assert.ok(result.coverage<100);
+  assert.ok(result.criteria.some(item=>item.name==='Formación'&&item.score===null));
+  assert.equal(radar.analyze(job).category,'payroll');
+});
+function appContext(){
+  const memory=new Map();
+  const context=vm.createContext({console,URL,Blob,TextEncoder,TextDecoder,Uint8Array,btoa,atob,crypto:require('node:crypto').webcrypto,location:{hash:'',hostname:'localhost',pathname:'/'},navigator:{},localStorage:{getItem:key=>memory.get(key)||null,setItem:(key,value)=>memory.set(key,value)},document:{addEventListener(){},documentElement:{setAttribute(){}},querySelector(){return null;}},window:{addEventListener(){},innerWidth:1200},setTimeout(){},clearTimeout(){},setInterval(){}});
+  vm.runInContext(`document.documentElement.removeAttribute=()=>{};`,context);
+  vm.runInContext(fs.readFileSync('docs/theme.js','utf8'),context);
+  vm.runInContext(fs.readFileSync('docs/intelligence.js','utf8'),context);
+  vm.runInContext(fs.readFileSync('docs/intelligence-ui.js','utf8'),context);
+  vm.runInContext(fs.readFileSync('docs/shortlist.js','utf8'),context);
+  const html=fs.readFileSync('docs/index.html','utf8'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  vm.runInContext(script.replace(/iniciar\(\);\s*$/,''),context);
+  return context;
+}
+test('inline JS parses, v1 backup and vault merge retain private records',()=>{
+  const context=appContext();
+  vm.runInContext(`const original=storeVacio();original.perfiles.luz.cvs.synthetic={id:'synthetic',contenido:'SYNTHETIC',actualizado:'2026-12-01'};original.perfiles.cristian.seguimiento.test={etapa:'entrevista',actualizada:'2026-12-01'};const roundtrip=normalizarStore(JSON.parse(JSON.stringify(original)));if(roundtrip.perfiles.luz.cvs.synthetic.contenido!=='SYNTHETIC')throw Error('CV lost');const merged=mergeBoveda(roundtrip,storeVacio());if(merged.perfiles.cristian.seguimiento.test.etapa!=='entrevista')throw Error('tracking lost');if(VAULT_BRANCH!=='radar-empleo-2.0')throw Error('production write');`,context);
+});
+test('render all sections with synthetic data, filters, matching and escaping',()=>{
+  const context=appContext();
+  vm.runInContext(`S.ready=true;S.data={vacantes:[]};construir();for(const tab of TABS){S.tab=tab[0];if(typeof vVista()!=='string')throw Error('render failed '+tab[0]);}S.jobs=[{id:'test',puesto:'Billing <script>',descripcion:'Excel and billing',pago:'USD 20/hour',estado:'pendiente',etapa:'por_revisar',ubicacion:'Dominican Republic'}];S.filtro='todas';intelligenceState().minimum='30';if(filtrarJobs().length)throw Error('salary filter');intelligenceState().minimum='';if(!vIntelligenceDetails(S.jobs[0]).includes('Agrega un CV'))throw Error('missing CV state');if(!vVacantes().includes('Billing &lt;script&gt;'))throw Error('unsafe render');`,context);
+});
+test('public JSON remains valid and encrypted vault stays opaque',()=>{
+  for(const path of ['config/perfiles.json','docs/data/vacantes.json','docs/data/boveda.json'])assert.ok(JSON.parse(fs.readFileSync(path,'utf8')));
+  const html=fs.readFileSync('docs/index.html','utf8');
+  assert.ok(!html.includes('/edit/main/'));assert.ok(html.includes("const LS_KEY='radar-libre.v1'"));
+});
+test('actual backup export strips API key and import preserves both profiles',async()=>{
+  const context=appContext();
+  vm.runInContext(`guardarArchivo=(name,blob)=>globalThis.savedBlob=blob;toast=()=>{};cambiado=()=>{};STORE.ia.geminiKey='SYNTHETIC-SECRET';STORE.perfiles.luz.cvs.fake={id:'fake',contenido:'SYNTHETIC-CV'};STORE.perfiles.cristian.seguimiento.fake={etapa:'entrevista'};exportarRespaldo();`,context);
+  const blob=await context.savedBlob,backup=await blob.text(),data=JSON.parse(backup);
+  assert.equal(data.ia.geminiKey,'');assert.equal(data.perfiles.luz.cvs.fake.contenido,'SYNTHETIC-CV');
+  context.backup=backup;
+  vm.runInContext(`STORE=storeVacio();importarRespaldo(backup);if(STORE.perfiles.cristian.seguimiento.fake.etapa!=='entrevista')throw Error('import lost tracking');if(STORE.perfiles.luz.cvs.fake.contenido!=='SYNTHETIC-CV')throw Error('import lost CV');`,context);
+});
+test('vault encryption roundtrip and wrong password rejection without live data',async()=>{
+  const context=appContext();
+  vm.runInContext(`location.hostname='lanasmith1299-design.github.io';location.pathname='/radar-empleo/';`,context);
+  const promise=vm.runInContext(`(async()=>{const data=storeVacio();data.perfiles.luz.cvs.fake={id:'fake',contenido:'SYNTHETIC-CV'};const envelope=await cifrarStore('synthetic password four words only',data);if(JSON.stringify(envelope).includes('SYNTHETIC-CV'))throw Error('plaintext exposed');const restored=await descifrarStore(envelope,'synthetic password four words only');if(restored.perfiles.luz.cvs.fake.contenido!=='SYNTHETIC-CV')throw Error('decrypt lost CV');let rejected=false;try{await descifrarStore(envelope,'incorrect password');}catch{rejected=true;}if(!rejected)throw Error('wrong password accepted');})()`,context);
+  await promise;
+});
+test('recommendations have no arbitrary cap, reject doubts, preserve first-seen dates and tracking',()=>{
+  const context=appContext();
+  vm.runInContext(`S.ready=true;STORE.perfiles.luz.cvs.fake={id:'fake',contenido:'Excel billing English Spanish',principal:true};S.data={vacantes:[]};construir();S.jobs=Array.from({length:60},(_,index)=>({id:'job-'+index,puesto:'Billing Specialist '+index,empresa:'Synthetic',ubicacion:'Dominican Republic',descripcion:'Excel billing English Spanish. No experience required.',descripcionCompleta:true,pago:'USD 20/hour',pago_min_hora:20,pago_max_hora:20,estado:'pendiente',auto:'cumple',etapa:'por_revisar',canal:'no-voz',filtro:[{regla:'Sin llamadas',resultado:'cumple'}],creada:new Date().toISOString(),revision:{status:'accessible',checked_at:new Date().toISOString()}}));if(shortlistJobs().length!==60)throw Error('arbitrary cap or missing recommendation');S.jobs[0].revision.status='unknown';S.jobs[1].ubicacion='LATAM';S.jobs[2].etapa='entrenamiento';if(shortlistJobs().length!==57)throw Error('doubt leaked');if(!EN_PROCESO.includes('entrenamiento'))throw Error('training lost');if(!vRadarDates(S.jobs[3]).includes('En Radar desde:'))throw Error('missing first-seen');S.filtro='entrenamiento';if(filtrarJobs().length!==1)throw Error('training filter');`,context);
+});

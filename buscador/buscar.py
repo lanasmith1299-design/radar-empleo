@@ -22,6 +22,8 @@ import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from intelligence import SEARCHES, analyze, geography
+from verification import verify
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(RAIZ, "config", "perfiles.json")
@@ -119,6 +121,8 @@ def _a_hora(valor, periodo):
         return v / 40
     if periodo.startswith("day"):
         return v / 8
+    if periodo.startswith("annual") or periodo.startswith("year") or periodo in ("ano", "anual"):
+        return v / 2080
     # anual por defecto; si es un número pequeño probablemente es por hora
     if v < 200:
         return v
@@ -564,7 +568,7 @@ def evaluar(v, perfil, comunes):
 
     # tipo de puesto
     no_t = contiene(titulo, perfil["titulo_no"])
-    si_t = contiene(titulo, perfil["titulo_si"])
+    si_t = contiene(titulo, perfil["titulo_si"] + SEARCHES)
     if no_t:
         filtro.append(regla("Tipo de puesto", "no cumple", "El título dice: " + ", ".join(no_t[:3])))
         duras.append("tipo de puesto (" + no_t[0].strip() + ")")
@@ -598,21 +602,17 @@ def evaluar(v, perfil, comunes):
     # frases como "US-based" solo cuentan en la ubicación: en la descripción suelen
     # referirse a los clientes ("supporting US-based clients"), no al candidato
     pais_no += contiene(" " + ubic + " ", comunes.get("pais_no_ubicacion", []))
-    pais_si = contiene(ubic, comunes["pais_si"]) or (["worldwide"] if not ubic else [])
     if pais_no:
         filtro.append(regla("Acepta RD", "no cumple", "Dice: " + pais_no[0]))
         duras.append("país (" + pais_no[0] + ")")
-    elif "dominican" in ubic or "caribbean" in ubic:
-        filtro.append(regla("Acepta RD", "cumple", "Ubicación: " + v.get("ubicacion", "")))
-    elif pais_si:
-        if contiene(ubic, comunes["pais_dudoso"]):
-            filtro.append(regla("Acepta RD", "no se sabe", "Dice " + v.get("ubicacion", "") + "; confirma que incluya a RD"))
-            dudas.append("confirmar que acepten RD")
-        else:
-            filtro.append(regla("Acepta RD", "cumple", "Ubicación: " + (v.get("ubicacion") or "sin restricción")))
     else:
-        filtro.append(regla("Acepta RD", "no cumple", "Limitada a: " + v.get("ubicacion", "")))
-        duras.append("país (" + v.get("ubicacion", "") + ")")
+        geo = geography(v.get("ubicacion"), v.get("descripcion_txt"))
+        resultado_geo = {'eligible': 'cumple', 'ineligible': 'no cumple'}.get(geo['status'], 'no se sabe')
+        filtro.append(regla("Acepta RD", resultado_geo, geo['evidence']))
+        if resultado_geo == 'no cumple':
+            duras.append("país (" + geo['evidence'] + ")")
+        elif resultado_geo == 'no se sabe':
+            dudas.append("confirmar país, territorio y autorización en formulario original")
 
     # pago
     pmin, pmax = v.get("pago_min_hora"), v.get("pago_max_hora")
@@ -737,6 +737,10 @@ def main():
         if q and q not in busquedas:
             busquedas.append(q)
 
+    for consulta in SEARCHES:
+        if consulta not in busquedas:
+            busquedas.append(consulta)
+
     fuentes = {
         "Remotive": fuente_remotive,
         "Himalayas": lambda: fuente_himalayas(busquedas),
@@ -769,6 +773,8 @@ def main():
     dias_max = max([comunes.get("dias_maximos", 10)] + [p.get("dias_maximos", 10) for p in perfiles.values()])
     nuevas = {pid: [] for pid in perfiles}
     resultado = {}
+    comprobaciones = 0
+    limite_comprobacion = time.monotonic() + float(os.environ.get('RADAR_SEGUNDOS_COMPROBACION', '240'))
     for v in crudas:
         if not v.get("puesto") or not v.get("url"):
             continue
@@ -798,12 +804,45 @@ def main():
             evals[pid] = evaluar(v, p, comunes)
         if not evals:
             continue
+        revision = {"status": "unknown", "reason": "Fuera del presupuesto de comprobación de esta búsqueda"}
+        if comprobaciones < int(os.environ.get('RADAR_MAX_COMPROBACIONES', '80')) and time.monotonic() < limite_comprobacion and any(item['estado'] != 'excluida' for item in evals.values()):
+            revision, posting = verify(v, offline=bool(FIXTURES))
+            comprobaciones += 1
+            if posting and posting.get('description'):
+                v['descripcion_txt'] = limpiar_html(posting['description'])
+                v['descripcion_completa'] = len(v['descripcion_txt'].split()) >= 80
+                locations = posting.get('applicantLocationRequirements') or []
+                if isinstance(locations, dict):
+                    locations = [locations]
+                names = [item.get('name') for item in locations if isinstance(item, dict) and item.get('name')]
+                if names:
+                    v['ubicacion'] = ', '.join(names)
+                salary = posting.get('baseSalary') or {}
+                v['pago_min_hora'], v['pago_max_hora'], v['pago_texto'] = None, None, ''
+                if isinstance(salary, dict) and norm(salary.get('currency')) == 'usd':
+                    value = salary.get('value') or {}
+                    if isinstance(value, dict) and value.get('unitText'):
+                        period = value['unitText']
+                        lower, upper = value.get('minValue', value.get('value')), value.get('maxValue', value.get('value'))
+                        v['pago_min_hora'], v['pago_max_hora'] = _a_hora(lower, period), _a_hora(upper, period)
+                        v['pago_texto'] = 'USD %s–%s (%s)' % (lower, upper, period)
+                if not v['pago_texto'] and re.search(r'\busd\b|us\$', v['descripcion_txt'], re.I):
+                    v['pago_min_hora'], v['pago_max_hora'] = pago_desde_texto(v['descripcion_txt'], exigir_contexto=True)
+                    v['pago_texto'] = 'USD %s–%s/hour' % (v['pago_min_hora'], v['pago_max_hora']) if v['pago_min_hora'] else ''
+                evals = {pid: evaluar(v, perfiles[pid], comunes) for pid in evals}
+            if revision['status'] == 'closed':
+                for evaluation in evals.values():
+                    evaluation.update(estado='excluida', prioridad=4, motivo='El anuncio original indica que está cerrado')
+                    evaluation['filtro'].append(regla('Anuncio abierto', 'no cumple', revision['reason']))
         previo = anterior.get(vid, {})
         primera = previo.get("vista_primera_vez") or AHORA.isoformat()
         registro = {
+            "intelligence": analyze(v),
+            "revision": revision,
             "id": vid,
             "fuente": v["fuente"],
-            "url": v["url"],
+            "url": revision.get('url', v['url']) if revision['status'] == 'accessible' else v['url'],
+            "url_fuente": v['url'],
             "puesto": v["puesto"].strip(),
             "empresa": (v.get("empresa") or "").strip(),
             "ubicacion": v.get("ubicacion") or "",
@@ -822,7 +861,7 @@ def main():
         }
         resultado[vid] = registro
         for pid, e in evals.items():
-            if e["estado"] == "cumple" and vid not in anterior:
+            if e["estado"] == "cumple" and revision['status'] == 'accessible' and vid not in anterior:
                 nuevas[pid].append(registro)
 
     # conservar las vistas en los últimos días aunque ya no salgan hoy
@@ -854,6 +893,7 @@ def main():
 
     lista = sorted(resultado.values(), key=lambda x: (min((e["prioridad"] for e in x["perfiles"].values()), default=9), -(x.get("pago_max_hora") or 0), x.get("publicada") or ""), reverse=False)
     salida = {
+        "schema_version": 2,
         "actualizado": AHORA.isoformat(),
         "fuentes": informe,
         "aviso": "Datos de Remotive, Himalayas, Jobicy, Remote OK, We Work Remotely y Working Nomads. Cada vacante enlaza a su fuente.",
@@ -878,7 +918,7 @@ def main():
             msg = "\n".join(lineas) + ("\n…y %d más" % (len(nuevas_p) - 6) if len(nuevas_p) > 6 else "") + "\nRecuerda verificar cada una en el sitio original."
             avisar(tema, "Radar: %d vacante%s nueva%s para %s" % (len(nuevas_p), "s" if len(nuevas_p) != 1 else "", "s" if len(nuevas_p) != 1 else "", p["nombre"]), msg, pagina)
         else:
-            avisar(tema, "Radar: sin vacantes nuevas para %s" % p["nombre"], "Hoy no apareció nada nuevo que cumpla tus filtros. Por revisar: %d." % conteo["revisar"], pagina)
+            avisar(tema, "Radar: sin vacantes nuevas para %s" % p["nombre"], "Hoy no hay nuevas ofertas con anuncio original comprobado que pasen tus filtros. Radar mantiene las dudas fuera de las recomendaciones.", pagina)
     fallas = [n for n, i in informe.items() if not i["ok"]]
     if fallas:
         print("Fuentes con error:", ", ".join(fallas), file=sys.stderr)

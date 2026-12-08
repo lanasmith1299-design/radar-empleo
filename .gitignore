@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+node_modules/
+.env
+.env.*
+private/
+backups/
+respaldo-radar-*.json
+*.pdf
+*.docx
+*.pem
+test-results/

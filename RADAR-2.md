@@ -1,0 +1,134 @@
+# Radar Empleo 2.0
+
+## Alcance y protección de producción
+
+Rama exclusiva: `radar-empleo-2.0`. Base inspeccionada: `2664a971723a3ffdf916735e528b6f04a91424af`.
+Al iniciar, `main` y la rama de desarrollo apuntaban a esa misma revisión.
+No se modifica `main`, no se fusiona, no se cambia Pages ni se ejecuta un despliegue.
+
+El workflow diario conserva cron, secretos, cuotas, avisos, historial y mecanismo de rebase.
+Se añade una condición de rama: solo corre en `main`; un despacho manual desde 2.0 se omite.
+La validación de 2.0 tiene permisos de lectura, sin secretos, notificaciones ni publicación.
+La programación de producción existente en `main` no recibe estos cambios.
+
+## Arquitectura inspeccionada
+
+| Componente | Contrato y conservación |
+|---|---|
+| `README.md` | Guía original conservada bajo advertencia de rama de desarrollo. |
+| `.github/workflows/buscar.yml` | Ejecución diaria 11:17 UTC; Python 3.12; ntfy mediante Secrets; guarda solo `docs/data`. |
+| `buscador/buscar.py` | Biblioteca estándar; ocho fuentes: Remotive, Himalayas, Jobicy, Remote OK, WWR, Working Nomads, Sagan y Scale Army/Ashby. El README histórico listaba siete. |
+| `config/perfiles.json` | Se conserva byte a byte: Luz y Cristian, mínimos, antigüedad, exclusiones, voz, idiomas, credenciales y búsquedas. |
+| `docs/data/vacantes.json` | Datos públicos originales intactos. La próxima búsqueda de prueba añade `schema_version: 2` y `intelligence`, sin quitar campos existentes. |
+| `docs/index.html` | App sin framework; perfiles y reglas, CVs base/adaptados, DOCX/PDF, IA copiar/pegar, Ollama y Gemini opcional, análisis doble, notas, compartir y seguimiento conservados. |
+| Almacenamiento | Clave local original `radar-libre.v1`, esquema v1 y registros por perfil conservados. Ninguna migración destructiva. |
+| Respaldo | Exportación/importación v1 y fusión por fecha conservadas; clave Gemini excluida de exportación. El respaldo descargado contiene datos personales en claro: guardarlo de forma privada. |
+| Bóveda | Archivo cifrado existente intacto; PBKDF2 y AES-GCM conservados. Las lecturas/escrituras API de esta versión apuntan solo a `radar-empleo-2.0`; token de prueba con clave local diferente. No se descifra ni publica ningún CV durante el desarrollo. |
+
+`sources/` y las otras copias locales del proyecto no se modifican.
+
+## Implementación
+
+### Bandeja automática, sin delegar el filtrado a la usuaria
+
+La vista inicial es **Preseleccionadas**, sin límite artificial: pueden ser 50 o más si hay evidencia suficiente.
+Las vacantes dudosas o excluidas quedan en un archivo secundario; nunca se borran sus notas, CVs o seguimiento.
+La selección exige país explícito, reglas individuales sin dudas, mínimo salarial cuando corresponde,
+canal no-voz, descripción suficiente, CV local con matching ≥75 y cobertura ≥60, experiencia confirmada
+cuando se pide un mínimo y comprobación del anuncio reciente (48 h), o verificación manual conservada.
+La ventana de novedades automática es 10 días desde la primera aparición; el historial sigue disponible.
+No se rellena la bandeja con vacantes dudosas para aparentar volumen.
+
+`buscador/verification.py` abre publicaciones por HTTPS, con timeout y tamaño limitados. Sigue enlaces
+desde agregadores hacia ATS admitidos. Un HTTP 200 o una copia de agregador no bastan: exige JobPosting
+del mismo título en el ATS, y revisa señales de cierre, expiración o bloqueo. Reevalúa las reglas sobre
+la descripción original y los países admitidos en sus datos estructurados. Nunca se autentica, envía
+formularios ni sortea bloqueos. Dominios externos no admitidos quedan sin recomendar, no como verificados.
+La lista de ATS admitidos es ampliable; un empleador con dominio propio no admitido queda fuera por prudencia.
+Los campos estructurados no garantizan que el formulario interactivo funcione: eso se muestra como límite,
+sin presentar las ofertas incomprobables como una lista de tareas de la usuaria.
+
+Presupuesto: hasta 80 candidatos y 240 segundos de comprobaciones por búsqueda, configurables mediante
+`RADAR_MAX_COMPROBACIONES` y `RADAR_SEGUNDOS_COMPROBACION` (la última consulta puede consumir su timeout).
+Es un límite de consultas, no de ofertas recomendadas; no promete verificar todas las vacantes del mundo ni
+producir 50 diarias. Los avisos de nuevas vacantes solo incluyen anuncios originales comprobados que pasan
+las reglas del servidor. El matching privado se aplica al abrir la app, porque el servidor no recibe los CVs.
+Para aumentar cobertura se debe ampliar el conjunto de ATS y el presupuesto sin exceder cuotas o límites.
+El botón principal usa el enlace ATS comprobado, conservando `url_fuente` como procedencia.
+El salario se reextrae del anuncio original: un importe del agregador no se conserva como certeza si el original no lo confirma.
+
+Cada tarjeta y ficha muestran **En Radar desde** (primera aparición, nunca sustituida por la última búsqueda)
+y **Última comprobación**, en hora RD. La fecha de publicación del empleador sigue siendo un dato separado.
+Fechas históricas ausentes aparecen como no registradas: no se inventan.
+El seguimiento incluye contratación, entrenamiento e incorporación completada, sin eliminar etapas previas.
+
+- `buscador/intelligence.py`: metadatos públicos de experiencia, categoría y elegibilidad.
+- `docs/intelligence.js`: análisis conservador de vacantes y matching léxico local, sin red ni dependencia externa.
+- `docs/intelligence-ui.js`: filtros por perfil, explicación y comparación de CVs ya guardados. No requiere enviar un CV a este chat.
+- `docs/radar-2.css`: nueva identidad violeta, tarjetas, jerarquía visual, diseño móvil y escritorio, tema oscuro y foco accesible.
+- `docs/theme.js`: selector visible Sistema / Claro / Oscuro, persistencia por dispositivo y aplicación antes de pintar la interfaz. Sigue cambios del sistema cuando se selecciona Sistema; actualiza el color del navegador sin tocar CVs ni respaldos.
+- Experiencia: sin experiencia, opcional/deseable, 1–2, 3–5, más de 5 años y desconocida. Los rangos se agrupan por mínimo y conservan su evidencia; 1–3 se muestra en 1–2 con su rango original.
+- Países y territorios separados, incluido Puerto Rico. Exclusiones y listas explícitas prevalecen sobre regiones. LATAM/Caribe/Worldwide se mantienen por confirmar, no como aceptación automática desde RD. Ubicación vacía es desconocida.
+- Salario: moneda, período publicado y mínimo equivalente USD/h; desconocidos pueden conservarse o quitarse. No se presupone que `$` signifique USD; no se usan tipos de cambio. Comparación mensual/anual con 173.3/2080 h, sin prometer horas garantizadas.
+- Corrección de conversión: un período explícitamente anual usa 2080 h incluso si el importe es inferior a 15000; antes se interpretaba como mensual por heurística.
+- Nuevas consultas administrativas/operativas se añaden a Himalayas después de las consultas existentes. Remotive mantiene sus cuatro consultas. Se amplían títulos permitidos con esas frases, sin eliminar ninguna exclusión ni requisito duro de cada perfil. No se alteran reglas personales guardadas.
+- Matching: herramientas e idiomas reconocidos (40), experiencia confirmada manualmente (20), ubicación (20), mínimo salarial (10), no-voz (10). Solo se puntúan dimensiones conocidas; se muestra cobertura, coincidencias, falta de evidencia y restricciones. Sin CV no se muestra porcentaje.
+- Sugiere CV base por coincidencias, sin reescribirlo ni inventar experiencia. No estima antigüedad a partir de fechas ni considera que una habilidad ausente del texto no exista.
+- Formación se deja expresamente pendiente de revisión, sin puntuación automática. Se conservan los controles de títulos y licencias del buscador y la revisión con IA opcional.
+- Seguimiento añade `contratada` como etapa cerrada sin cambiar estados previos.
+
+## Privacidad y prueba local
+
+No se incorporan CVs, credenciales, respaldos privados ni datos personales nuevos al repositorio.
+`.gitignore` protege rutas de respaldos, documentos y archivos privados habituales, pero no sustituye una revisión antes de publicar.
+Los tests usan exclusivamente registros ficticios y dominios `example.invalid`.
+
+La clave de almacenamiento original se conserva para compatibilidad. Para aislar pruebas de la versión estable, usar un origen local diferente y exportar un respaldo antes de importar datos reales.
+No conectar la bóveda para pruebas si no se desea modificar la copia cifrada de la rama de desarrollo.
+La sincronización mantiene la restricción del origen oficial de GitHub Pages; desde localhost se prueban solo respaldo y almacenamiento local, no escrituras GitHub reales.
+No incluir respaldos reales en capturas, fixtures, informes ni commits.
+
+Para abrir la prueba sin despliegue, desde la raíz del repositorio:
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1 --directory docs
+```
+
+Abrir `http://127.0.0.1:8765`. Sin cuenta nueva, API ni servicio de pago obligatorio.
+Las opciones de IA y carga opcional de librerías DOCX/PDF conservan el comportamiento anterior.
+El matching y los filtros nuevos no envían solicitudes externas; las fuentes y las opciones de IA existentes sí necesitan conexión cuando se utilizan.
+
+## Pruebas y resultados
+
+Ejecutadas localmente:
+
+```text
+python -m py_compile buscador/buscar.py buscador/intelligence.py
+python -m unittest discover -s tests -p 'test_*.py'
+node --test tests/*.test.cjs
+git diff --check
+```
+
+Siete grupos Python y diez grupos Node aprobados. Se comprueban experiencia, elegibilidad, países/territorios separados,
+exclusiones, salarios, monedas desconocidas, matching sin CV, cobertura, bloqueo geográfico, sintaxis JS integrada,
+renderizado de todas las secciones, escape HTML, perfiles v1, exportación/importación real con datos sintéticos,
+exclusión de clave API, fusión de bóveda, cifrado/descifrado y rechazo de contraseña incorrecta.
+El flujo completo prueba ocho adaptadores con fixtures sin red, segunda búsqueda estable,
+fallo de fuentes y conservación del historial. La salida se escribe en un directorio temporal, no en los datos públicos.
+
+`tests/browser-smoke.cjs` ejecutado con Playwright ya disponible y Edge headless:
+1440×1000 y 390×844, navegación, filtros, temas claro/oscuro/sistema, persistencia tras recargar, capturas y ausencia de desbordamiento horizontal y errores JS.
+Solicitudes externas bloqueadas. Ambas capturas inspeccionadas visualmente.
+Para repetirlo, con Playwright y Edge instalados y servidor local abierto: `node tests/browser-smoke.cjs`.
+No se añade Playwright como dependencia obligatoria ni se requiere para la validación básica de CI.
+
+## Límites y validaciones pendientes
+
+- Los tests de búsqueda y comprobación de originales usan fixtures y respuestas simuladas; falta comprobar disponibilidad actual de las APIs y publicaciones en una ejecución real de esta rama sin avisos.
+- Países y estados reconocidos forman un vocabulario finito, no un motor migratorio. Por ahora se reconocen algunos estados habituales; restricciones no reconocidas deben revisarse manualmente. No se deduce permiso laboral de residencia.
+- Clasificación y matching son heurísticos, no semánticos ni una garantía ATS. Pueden no entender negaciones, requisitos complejos, equivalencias, traducciones o términos fuera del vocabulario. Se exige abrir anuncio y formulario.
+- Los años relevantes confirmados se guardan solo en este dispositivo por perfil; filtros y selección de CV son temporales. No se añaden datos personales al JSON público ni se cambia el esquema de respaldo.
+- Una oferta con buen matching puede quedar bloqueada geográficamente. Nunca se etiqueta como verificada por el algoritmo.
+- No se prueban envíos reales de ntfy, llamadas reales de Gemini/Ollama, descarga real de Word/PDF ni sincronización GitHub autenticada: se preserva su implementación y no se utilizan secretos.
+- Prueba Android realizada en viewport de escritorio; pendiente comprobación en teléfono físico y revisión manual de flujos con CVs privados.
+- La validación remota en Actions debe comprobarse después de subir la rama. Nada de esto autoriza merge ni producción.

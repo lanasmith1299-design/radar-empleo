@@ -1,4 +1,16 @@
-# Radar de Empleo (versión gratis)
+# Radar Empleo 2.0 — rama de desarrollo
+
+**No es producción.** Esta versión se desarrolla exclusivamente en `radar-empleo-2.0`.
+No cambiar GitHub Pages ni fusionar con `main` sin autorización explícita.
+
+Incorpora rediseño responsive, Radar Intelligence, experiencia, elegibilidad por país/territorio,
+filtros salariales y matching explicable en el dispositivo sin API. Mantiene perfiles, IA,
+CVs, postulaciones, respaldos y bóveda cifrada existentes.
+
+Consulta [arquitectura, límites y pruebas de 2.0](RADAR-2.md). Las instrucciones históricas
+de instalación que siguen describen la versión estable; **no usarlas para publicar esta rama**.
+
+## Versión estable: guía original
 
 Busca vacantes remotas todos los días, las filtra con las reglas de Luz y de Cristian, avisa al teléfono y ayuda a preparar el CV, la carta y las respuestas de cada postulación. No necesita ninguna membresía de IA ni que la PC esté encendida.
 

@@ -1,0 +1,48 @@
+'use strict';
+const intelligenceViews={};
+function intelligenceYears(){try{return localStorage.getItem('radar.intel.years.'+S.pid)||'';}catch{return '';}}
+function intelligenceState(){return intelligenceViews[S.pid]||(intelligenceViews[S.pid]={country:'DO',geoStatus:'',experience:'',category:'',currency:'',period:'',minimum:'',unknown:true,years:intelligenceYears(),cv:'',sort:'priority'});}
+let intelligenceSourceData=null,intelligenceSourceIndex=new Map();
+function intelligenceJob(job){if(intelligenceSourceData!==S.data){intelligenceSourceData=S.data;intelligenceSourceIndex=new Map(((S.data&&S.data.vacantes)||[]).map(item=>[item.id,item]));}const original=intelligenceSourceIndex.get(job.id);return Object.assign({},original||{},job,{ubicacion:original?.ubicacion||job.ubicacion||'',pago_texto:original?.pago_texto||job.pago||''});}
+function intelligenceProfile(){return Object.assign({},P(),{country:intelligenceState().country,years:intelligenceState().years});}
+function intelligenceCv(){return S.cvs.find(item=>item.id===intelligenceState().cv)||S.cvs.find(item=>item.principal)||S.cvs.find(item=>item.tipo!=='ajustado');}
+function intelligenceSelect(key,label,options){const state=intelligenceState();return '<label class="f" for="intel-'+key+'">'+label+'<select id="intel-'+key+'" data-intel="'+key+'">'+options.map(([value,text])=>'<option value="'+esc(value)+'" '+(String(state[key])===value?'selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>';}
+function vIntelligenceFilters(){
+  const state=intelligenceState();
+  return '<section class="intelligence-hero"><div><span class="eyebrow">TU PRÓXIMO PASO EMPIEZA AQUÍ</span><h2>Menos ruido.<br>Más oportunidades reales.</h2><p>Radar Intelligence organiza las ofertas; tú verificas y decides.</p></div><div class="privacy-badge"><span aria-hidden="true">◈</span><strong>Tu carrera, tus datos</strong><span>CVs y matching en tu dispositivo.<br>Sin API ni membresía obligatoria.</span></div></section><section class="card pad stack" aria-label="Radar Intelligence"><div class="row between"><div><h2>Radar Intelligence <span class="pill p-acc">2.0</span></h2><p class="muted small">Filtros adicionales a tus reglas. Las regiones amplias no confirman país ni permiso laboral.</p></div><button class="btn small" type="button" data-intel-reset>Restablecer filtros</button></div><div class="intelligence-filters">'+
+    intelligenceSelect('country','País / territorio',Object.keys(RadarIntelligence.countries).map(code=>[code,code+' · '+RadarIntelligence.countries[code][0]]))+
+    intelligenceSelect('geoStatus','Elegibilidad publicada',[['','Cualquier elegibilidad'],['eligible','País mencionado'],['review','Confirmar región / autorización'],['ineligible','País restringido / excluido'],['unknown','Sin información']])+
+    intelligenceSelect('experience','Experiencia',[['','Todos los niveles'],['none','Sin experiencia'],['optional','No obligatoria / deseable'],['1to2','1–2 años mínimos'],['3to5','3–5 años mínimos'],['6plus','Más de 5 años'],['unknown','No indicada']])+
+    intelligenceSelect('category','Área de trabajo',[['','Todas las áreas'],...Object.entries(RadarIntelligence.labels)])+
+    intelligenceSelect('currency','Moneda publicada',[['','Todas las monedas'],...['USD','EUR','GBP','CAD','AUD','DOP','MXN','BRL'].map(code=>[code,code]),['unknown','No confirmada']])+
+    intelligenceSelect('period','Modalidad de remuneración',[['','Todos los períodos'],['hour','Por hora'],['month','Mensual'],['year','Anual'],['week','Semanal'],['unknown','Sin período']])+
+    '<label class="f" for="intel-minimum">Mínimo USD/h equivalente<input id="intel-minimum" type="number" min="0" step="0.5" data-intel="minimum" value="'+esc(state.minimum)+'"></label>'+
+    intelligenceSelect('sort','Ordenar',[['priority','Prioridad original'],['salary','Mínimo USD/h'],['match','Matching del CV seleccionado']])+
+    '<label class="check"><input type="checkbox" data-intel="unknown" '+(state.unknown?'checked':'')+'> Conservar salario desconocido al filtrar mínimo</label></div><details><summary>Matching privado: CV y experiencia confirmada</summary><div class="grid2 intel-options">'+
+    intelligenceSelect('cv','CV para comparar',[['','Base principal'],...S.cvs.map(item=>[item.id,item.nombre||'CV'])])+
+    '<label class="f" for="intel-years">Años relevantes confirmados (opcional)<input id="intel-years" type="number" min="0" max="60" step="0.5" data-intel="years" value="'+esc(state.years)+'"></label></div><p class="muted small">La puntuación es orientativa y léxica, no una evaluación de contratación. No infiere años ni valida formación. Los datos desconocidos se muestran aparte.</p></details></section>';
+}
+function filterIntelligence(jobs){
+  const state=intelligenceState(),resume=intelligenceCv()?.contenido||'';
+  const rows=jobs.map(job=>{const raw=intelligenceJob(job);return {job,info:RadarIntelligence.analyze(raw,state.country),raw};}).filter(({info})=>
+    (!state.geoStatus||info.geography.status===state.geoStatus)&&(!state.experience||info.experience.level===state.experience)&&(!state.category||info.category===state.category)&&(!state.currency||info.salary.currency===state.currency)&&(!state.period||info.salary.period===state.period)&&
+    (state.minimum===''||(info.salary.hourlyMin==null?state.unknown:info.salary.hourlyMin>=Number(state.minimum))));
+  if(state.sort==='salary')rows.sort((first,second)=>(second.info.salary.hourlyMin??-1)-(first.info.salary.hourlyMin??-1));
+  if(state.sort==='match')rows.sort((first,second)=>(RadarIntelligence.match(second.raw,resume,intelligenceProfile()).score??-1)-(RadarIntelligence.match(first.raw,resume,intelligenceProfile()).score??-1));
+  return rows.map(row=>row.job);
+}
+function vIntelligenceDetails(job){
+  const raw=intelligenceJob(job),state=intelligenceState(),info=RadarIntelligence.analyze(raw,state.country),selected=intelligenceCv(),result=RadarIntelligence.match(raw,selected?.contenido||'',intelligenceProfile());
+  const bases=S.cvs.filter(item=>item.tipo!=='ajustado'&&String(item.contenido||'').trim());
+  const ranked=bases.map(item=>({item,result:RadarIntelligence.match(raw,item.contenido,intelligenceProfile())})).filter(row=>row.result.score!=null).sort((first,second)=>second.result.score-first.result.score);
+  const best=ranked[0];
+  const money=info.salary.hourlyMin!=null?'<p class="small">Desde USD '+info.salary.hourlyMin.toFixed(2)+'/h ≈ '+(info.salary.hourlyMin*173.3).toFixed(0)+'/mes ≈ '+(info.salary.hourlyMin*2080).toFixed(0)+'/año. Supuesto: 40 h/semana, 173.3 h/mes, 2080 h/año; no garantiza horas ni convierte divisas.</p>':'<p class="muted small">Sin mínimo USD/h comparable. No se supone que “$” sea USD ni se convierten otras monedas.</p>';
+  return '<section class="intel-detail stack" aria-label="Análisis explicable"><div class="row"><span class="pill p-acc">'+esc(info.categoryLabel)+'</span><span class="pill p-mut">'+esc(info.experience.label)+'</span><span class="pill '+(info.geography.status==='ineligible'?'p-bad':'p-warn')+'">'+esc(state.country)+' · '+esc(info.geography.label)+'</span></div><p class="small">Evidencia geográfica: '+esc(info.geography.evidence)+'. Experiencia: '+esc(info.experience.evidence||'no especificada')+'.</p>'+money+
+    '<div class="match-heading"><div><span class="eyebrow">COMPATIBILIDAD ORIENTATIVA</span><h3>'+(result.score==null?'Agrega un CV para comparar':result.score+'% · '+esc(selected?.nombre||'CV seleccionado'))+'</h3></div><span class="tag">Cobertura '+result.coverage+'%</span></div>'+
+    (result.score!=null?'<meter min="0" max="100" value="'+result.score+'" aria-label="Compatibilidad orientativa">'+result.score+'%</meter>':'')+
+    (result.blocked?'<div class="note">Restricción geográfica detectada. Una puntuación alta no habilita la postulación desde este país.</div>':'')+
+    '<details><summary>Ver coincidencias, brechas y datos pendientes</summary><ul class="match-reasons">'+result.criteria.map(item=>'<li><strong>'+esc(item.name)+' · '+(item.score==null?'por confirmar':Math.round(item.score*100)+'%')+'</strong><br>'+esc(item.evidence)+'</li>').join('')+'</ul><p class="small">Pesos: herramientas/idiomas 40, experiencia 20, país 20, salario 10, no-voz 10. El porcentaje usa solo pesos conocidos. “Sin evidencia” no significa que carezcas de esa competencia. También revisa requisitos fuera del vocabulario reconocido.</p></details>'+
+    (best?'<p class="small">CV base sugerido por coincidencias: <strong>'+esc(best.item.nombre)+'</strong> ('+best.result.score+'%). Revisa su contenido antes de usarlo.</p>':'')+'</section>';
+}
+document.addEventListener('change',event=>{const target=event.target;if(!target.dataset.intel)return;intelligenceState()[target.dataset.intel]=target.type==='checkbox'?target.checked:target.value;if(target.dataset.intel==='years'){try{localStorage.setItem('radar.intel.years.'+S.pid,target.value);}catch{}}render();});
+document.addEventListener('click',event=>{if(!event.target.closest('[data-intel-reset]'))return;delete intelligenceViews[S.pid];render();});
