@@ -151,6 +151,7 @@ details summary{cursor:pointer; font-weight:700}
 <script src="intelligence.js"></script>
 <script src="intelligence-ui.js"></script>
 <script src="shortlist.js"></script>
+<script src="cv-adaptation.js"></script>
 <script src="source-status.js"></script>
 <script src="pro-storage.js"></script>
 <script src="pro-privacy.js"></script>
@@ -354,6 +355,9 @@ function construir(){
     out.push(Object.assign({id:v.id,puesto:v.puesto,empresa:v.empresa,url:v.url,fuente:v.fuente,elegibilidad:v.ubicacion?('Ubicación publicada: '+v.ubicacion):'Sin restricción publicada',modalidad:'Remoto',canal:canalDe(e),canalDetalle:'',carga:'',pago,pagoHora:v.pago_max_hora,contrato:v.tipo||'',horarioRD:'',funciones:'',requisitos:'',brechas:'',encaje:'',linkedin:'No aplica',publicada:v.publicada?fmtFecha(v.publicada):'',fechaLimite:'',verificacion:'Encontrada por el buscador diario ('+v.fuente+') el '+fmtFecha(v.vista_primera_vez)+'. Falta abrir el anuncio original.',descripcion:v.descripcion,descripcionCompleta:v.descripcion_completa===true,descripcionTruncada:!!v.descripcion_truncada,filtro:e.filtro,prioridad:e.prioridad,estado:e.estado==='excluida'?'excluida':'pendiente',motivoEstado:e.motivo,etapa:'por_revisar',origen:'buscador diario',auto:e.estado,yaNo:!!v.ya_no_aparece,actualizada:v.vista_ultima_vez},s));
   });
   Object.values(P.manuales).forEach(j=>{ const s=seg[j.id]||{}; if(!s.oculta) out.push(Object.assign({},j,s)); });
+  // Una nueva búsqueda nunca debe ocultar una postulación activa importada.
+  const visibles=new Set(out.map(j=>j.id));
+  Object.entries(seg).forEach(([id,s])=>{if(!visibles.has(id)&&!s.oculta&&EN_PROCESO.includes(s.etapa))out.push(Object.assign({id,puesto:'Postulación guardada',empresa:'',origen:'seguimiento conservado',estado:'pendiente',yaNo:true,descripcion:'El anuncio ya no está en esta búsqueda. Se conservan la etapa, notas y datos de seguimiento guardados.'},s));});
   S.jobs=out; S.cvs=Object.values(P.cvs); S.profile=P.perfil; S.paquetes=P.paquetes; S.loaded={profile:true,jobs:S.ready,cvs:true};
 }
 function cambiado(){ const saved=guardarStore(); construir(); render(); return saved; }

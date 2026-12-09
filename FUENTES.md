@@ -58,6 +58,15 @@ No se publica el cambio en producción ni se actualiza el piloto ficticio alojad
 
 ## Países explícitos y reducción de dudas
 
+La ejecución aislada `prueba-real-pro-06`, posterior a esas correcciones, consultó
+20 fuentes (Remotive omitida para evitar repetir su consulta limitada), todas
+respondieron. Tras antigüedad/deduplicación quedaron 1215 anuncios, 104 originales
+accesibles y 3 cerrados. Ninguna candidatura reunió toda la evidencia necesaria
+para matching local; cumplir las reglas preliminares del feed no equivale a
+comprobar el original. No se consultaron CVs, enviaron avisos ni modificaron los
+archivos protegidos. El resultado local puede servirse con `tools/servir_pro.py`
+sin copiar datos privados ni actualizar los JSON públicos del repositorio.
+
 Se incorporan Filipinas, Sudáfrica y Sri Lanka, con sus nombres en inglés y los
 alias españoles aplicables, al mismo vocabulario de Python y del navegador.
 Antes, una lista limitada a esos países podía quedar como elegibilidad desconocida.

@@ -128,6 +128,58 @@ No se añade Playwright como dependencia obligatoria ni se requiere para la vali
 
 ## Límites y validaciones pendientes
 
+### Aviso del CV maestro y preparación local
+
+`docs/cv-adaptation.js` muestra un aviso rojo en Vacantes y en la ficha cuando
+una oferta con original y reglas comprobables menciona términos reconocidos sin
+evidencia en el CV base principal del perfil. No usa el porcentaje como prueba
+de habilidades y no propone resolver una restricción geográfica editando el CV.
+Las ofertas excluidas, cerradas, dudosas, con evidencia caducada o ya postuladas
+no generan estos avisos. El vocabulario de herramientas/idiomas es finito.
+
+El botón prepara una copia `tipo: ajustado`, enlazada a la vacante y al maestro,
+y conserva las brechas como notas. Solo prioriza viñetas existentes dentro de
+su bloque: no reescribe ni añade habilidades, empleos, fechas, estudios o cifras.
+Los bloques con continuaciones o niveles de sangría distintos se conservan.
+No interviene IA ni se envía el CV fuera del navegador. El maestro, las otras
+versiones y el seguimiento de ambos perfiles se conservan.
+
+Tras preparar la copia, el aviso pasa a revisión del borrador. Cambiar el texto
+del maestro o de la vacante invalida esa asociación y permite otra preparación.
+La marca de cambios no es una firma criptográfica. La copia y sus notas se
+guardan dentro del almacenamiento cifrado y se incluyen en el respaldo Pro.
+La preparación no eleva artificialmente el matching ni confirma requisitos;
+el flujo existente de adaptación con IA sigue siendo opcional y separado.
+
+Pruebas nuevas: alertas y exclusiones, conservación del maestro y de otro perfil,
+rechazo de duplicados, revisión de versiones obsoletas y cifrado. La prueba de
+navegador `tests/cv-adaptation-browser.cjs` utiliza datos ficticios y comprueba
+el aviso, la copia con un clic, los diseños oscuro de escritorio/móvil y cero
+solicitudes externas.
+Los años requeridos sin confirmar o superiores a la experiencia declarada no
+se presentan como problemas que se resuelvan editando el CV. Validación de este
+cambio: 51 grupos Python, 42 Node y las pruebas de navegador de avisos e importación
+de archivos, siempre con datos ficticios. No se inspeccionan los CVs importados
+por el usuario ni se modifica producción.
+
+### Resultados recientes en el piloto local
+
+`tools/servir_pro.py --vacantes test-results/PRUEBA/vacantes.json --puerto 8768`
+sirve únicamente Pro y el resultado público indicado, ligado a `127.0.0.1`.
+No ofrece carpetas, bóvedas, respaldos, recepción de CVs ni escritura por HTTP.
+Conservar exactamente protocolo, host y puerto mantiene el origen del navegador
+que contiene sus datos cifrados. Cambiar el resultado público no modifica los
+CVs, las postulaciones ni el archivo de vacantes publicado en Git.
+Se conserva la primera aparición previa y los anuncios anteriores se mantienen
+como historial, sin marcar su comprobación como nueva. Una postulación activa
+cuyo anuncio falte también permanece visible con los datos de seguimiento
+guardados, sin inventar título o empresa y sin entrar en recomendaciones.
+
+El servidor es para una sesión local: requiere mantener el proceso abierto,
+no ejecuta el buscador al abrir la página ni comparte datos con otros equipos.
+La edición Comunidad permanece fuera de este servidor personal; su código y
+sus pruebas no cambian. Se prueban rutas privadas, datos públicos, HEAD y POST.
+
 - Las pruebas automatizadas usan fixtures. Las ejecuciones reales aisladas de fuentes y originales, sus resultados parciales y la reevaluación sin red se documentan en [FUENTES.md](FUENTES.md); no se han probado CVs privados ni formularios completos.
 - Países y estados reconocidos forman un vocabulario finito, no un motor migratorio. Por ahora se reconocen algunos estados habituales; restricciones no reconocidas deben revisarse manualmente. No se deduce permiso laboral de residencia.
 - Clasificación y matching son heurísticos, no semánticos ni una garantía ATS. Pueden no entender negaciones, requisitos complejos, equivalencias, traducciones o términos fuera del vocabulario. Se exige abrir anuncio y formulario.

@@ -64,6 +64,7 @@ function appContext(privacy=false){
   vm.runInContext(fs.readFileSync('docs/intelligence.js','utf8'),context);
   vm.runInContext(fs.readFileSync('docs/intelligence-ui.js','utf8'),context);
   vm.runInContext(fs.readFileSync('docs/shortlist.js','utf8'),context);
+  vm.runInContext(fs.readFileSync('docs/cv-adaptation.js','utf8'),context);
   vm.runInContext(fs.readFileSync('docs/source-status.js','utf8'),context);
   const html=fs.readFileSync('docs/index.html','utf8'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   vm.runInContext(script.replace(/iniciar\(\);\s*$/,''),context);
@@ -106,4 +107,34 @@ test('source coverage distinguishes received, verified, partial and failed witho
 test('source filter includes duplicate provenance without weakening other filters',()=>{
   const context=appContext();
   vm.runInContext(`S.data={vacantes:[]};S.jobs=[{id:'synthetic',puesto:'Billing Specialist',fuente:'Wing Assistant',fuentes_detectadas:['Remotive','Wing Assistant'],pago:'USD 20/hour',descripcion:'No experience required.',estado:'pendiente'}];S.filtro='todas';intelligenceState().source='Remotive';if(filtrarJobs().length!==1)throw Error('lost provenance');intelligenceState().source='Another source';if(filtrarJobs().length!==0)throw Error('source filter ignored');intelligenceState().source='Wing Assistant';intelligenceState().minimum='30';intelligenceState().unknown=false;if(filtrarJobs().length!==0)throw Error('salary filter bypassed');`,context);
+});
+test('imported active tracking stays visible when a new feed no longer contains the original job',()=>{
+  const context=appContext();
+  vm.runInContext(`S.data={vacantes:[]};STORE.perfiles.luz.seguimiento.orphan={etapa:'entrevista',notas:'SYNTHETIC NOTE'};STORE.perfiles.luz.seguimiento.hidden={etapa:'postulada',oculta:true};construir();if(S.jobs.length!==1||S.jobs[0].id!=='orphan'||S.jobs[0].notas!=='SYNTHETIC NOTE'||S.jobs[0].etapa!=='entrevista')throw Error('active tracking lost');if(shortlistAssessment(S.jobs[0]).ready)throw Error('archived tracking recommended');S.data.vacantes=[{id:'orphan',puesto:'Synthetic actual title',perfiles:{luz:{estado:'cumple'}}}];construir();if(S.jobs.length!==1||S.jobs[0].puesto!=='Synthetic actual title')throw Error('duplicate orphan or lost feed title');`,context);
+});
+
+function adaptationFixture(context){
+  vm.runInContext(`render=()=>{};window.scrollTo=()=>{};S.ready=true;S.data={vacantes:[]};STORE.perfiles.luz.cvs.master={id:'master',nombre:'CV maestro',principal:true,tipo:'base',contenido:'# Synthetic Person\\n## EXPERIENCE\\n### Assistant — Synthetic Company\\n2020–2024\\n- Maintain records.\\n- Excel billing and English.\\n\\n## EDUCATION\\nOriginal studies.'};STORE.perfiles.cristian.cvs.other={id:'other',contenido:'SECOND PROFILE',principal:true};STORE.perfiles.luz.seguimiento.synthetic={etapa:'por_revisar'};construir();S.jobs=[{id:'synthetic',puesto:'Billing Specialist <test>',empresa:'Synthetic <company>',ubicacion:'Dominican Republic',descripcion:'Excel, English and Zendesk. No experience required.',descripcionCompleta:true,pago:'USD 20/hour',pago_min_hora:20,pago_max_hora:20,estado:'pendiente',auto:'cumple',etapa:'por_revisar',canal:'no-voz',filtro:[{regla:'Sin llamadas',resultado:'cumple'}],revision:{status:'accessible',checked_at:new Date().toISOString(),location_source:'original',remote_source:'original'}}];`,context);
+}
+test('red master CV notice uses verified vacancies and does not invent missing skills',()=>{
+  const context=appContext();adaptationFixture(context);
+  vm.runInContext(`const assessment=cvAdaptationAssessment(S.jobs[0]);if(assessment.status!=='needed'||assessment.missing.join(',')!=='zendesk')throw Error('missing evidence not detected');if(!vCvAdaptationBanner(S.jobs[0]).includes('cv-adaptation-needed')||!vIntelligenceDetails(S.jobs[0]).includes('Tu CV maestro necesita revisión'))throw Error('missing red banner');const queue=vCvAdaptationQueue();if(queue.includes('<company>')||!queue.includes('&lt;company&gt;'))throw Error('unsafe queue');const master=cvAdaptationMaster(),draft=cvAdaptationDraft(master,assessment);if(draft.includes('Zendesk')||draft.includes('zendesk'))throw Error('invented skill');if(draft.indexOf('- Excel')>draft.indexOf('- Maintain'))throw Error('no useful prioritization');if(draft.split('\\n').sort().join('\\n')!==master.contenido.split('\\n').sort().join('\\n'))throw Error('facts changed');if(draft.indexOf('2020–2024')<0||draft.indexOf('Original studies.')<0)throw Error('facts lost');`,context);
+});
+test('CV alerts never suggest editing away geography, stale originals, exclusions or application stages',()=>{
+  const context=appContext();adaptationFixture(context);
+  vm.runInContext(`const original=S.jobs[0];for(const patch of [{ubicacion:'United States'},{auto:'revisar'},{estado:'excluida'},{etapa:'postulada'},{revision:{status:'closed'}},{revision:{...original.revision,location_source:'unconfirmed'}},{revision:{...original.revision,checked_at:'2020-01-01'}}]){if(cvAdaptationAssessment({...original,...patch}).status!=='none')throw Error('unqualified alert '+JSON.stringify(patch));}STORE.perfiles.luz.cvs.master.contenido+=' Zendesk';construir();if(cvAdaptationAssessment(original).status!=='none')throw Error('unneeded edit notice');`,context);
+});
+test('local CV draft preserves multiline bullets and nested lists instead of changing their meaning',()=>{
+  const context=appContext();
+  vm.runInContext(`for(const contenido of ['# Name\\n- First duty.\\n- Excel duty.\\n  Continuation belongs to Excel.','- Parent duty.\\n  - Excel child.\\n- Another duty.']){if(cvAdaptationDraft({contenido},{found:['excel']})!==contenido)throw Error('multiline or nested facts reassociated');}`,context);
+});
+test('a CV editing notice never treats missing or insufficient years as a wording problem',()=>{
+  const context=appContext();adaptationFixture(context);
+  vm.runInContext(`S.jobs[0].descripcion='Excel billing English Zendesk. 6 years of experience required.';if(cvAdaptationAssessment(S.jobs[0]).status!=='none')throw Error('unknown years treated as edit');intelligenceState().years='1';if(cvAdaptationAssessment(S.jobs[0]).status!=='none')throw Error('insufficient years treated as edit');intelligenceState().years='6';if(cvAdaptationAssessment(S.jobs[0]).status!=='needed')throw Error('confirmed years ignored');`,context);
+});
+test('preparing a local version encrypts it, preserves the master and profile separation, and invalidates stale versions',async()=>{
+  const context=appContext(true);
+  await vm.runInContext(`(async()=>{render=()=>{};window.scrollTo=()=>{};await RadarProPrivacy.controller.create('synthetic four long words only','synthetic four long words only');})()`,context);
+  adaptationFixture(context);
+  await vm.runInContext(`(async()=>{const target=S.jobs[0],before=JSON.stringify(STORE.perfiles.luz.cvs.master),second=JSON.stringify(STORE.perfiles.cristian);const id=await prepareCvAdaptation(target.id);if(JSON.stringify(STORE.perfiles.luz.cvs.master)!==before||JSON.stringify(STORE.perfiles.cristian)!==second)throw Error('master or second profile changed');const adjusted=STORE.perfiles.luz.cvs[id];if(adjusted.tipo!=='ajustado'||adjusted.baseId!=='master'||adjusted.contenido.toLowerCase().includes('zendesk'))throw Error('unsafe draft');if(localStorage.getItem(RadarProStorage.KEY).includes('Synthetic Person'))throw Error('plaintext persisted');if(STORE.perfiles.luz.seguimiento.synthetic.etapa!=='por_revisar')throw Error('stage changed');if(cvAdaptationAssessment(target).status!=='draft')throw Error('draft not associated');const again=JSON.stringify(STORE);let rejected=false;try{await prepareCvAdaptation(target.id);}catch{rejected=true;}if(!rejected||JSON.stringify(STORE)!==again)throw Error('duplicate copy');STORE.perfiles.luz.cvs.master.contenido+=' A confirmed fact.';construir();if(cvAdaptationAssessment(target).status!=='needed')throw Error('base changes missed');STORE.perfiles.luz.cvs.master.contenido=JSON.parse(before).contenido;construir();if(cvAdaptationAssessment({...target,descripcion:target.descripcion+' Updated requirements.'}).status!=='needed')throw Error('vacancy changes missed');})()`,context);
 });

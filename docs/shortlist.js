@@ -1,5 +1,5 @@
 'use strict';
-function shortlistAssessment(job){
+function shortlistAssessment(job,options={}){
   if(['postulada','evaluacion','entrevista','oferta','contratada','entrenamiento','empleada','rechazada','descartada'].includes(job.etapa))return {ready:false,reason:'Ya pertenece al seguimiento'};
   if(job.estado==='excluida'||job.yaNo)return {ready:false,reason:'Excluida o ya no aparece en la fuente'};
   const raw=intelligenceJob(job),info=RadarIntelligence.analyze(raw,intelligenceState().country);
@@ -18,12 +18,13 @@ function shortlistAssessment(job){
     if(job.canal!=='no-voz')return {ready:false,reason:'Canales de trabajo no confirmados'};
     if(Number(P().pagoMin)>0&&(info.salary.hourlyMin==null||info.salary.hourlyMin<Number(P().pagoMin)))return {ready:false,reason:'Mínimo salarial no confirmado'};
   }
+  if(info.experience.min!=null&&intelligenceState().years==='')return {ready:false,reason:'Falta confirmar años relevantes para este requisito'};
+  if(info.experience.min!=null&&Number(intelligenceState().years)<info.experience.min)return {ready:false,reason:'Experiencia confirmada inferior al requisito'};
+  if(options.withoutCv)return {ready:true,reason:'Anuncio y reglas comprobables; falta evaluar el CV'};
   const resume=intelligenceCv();
   if(!resume?.contenido)return {ready:false,reason:'Se necesita un CV guardado localmente para evaluar el encaje real'};
   const result=RadarIntelligence.match(raw,resume.contenido,intelligenceProfile());
   if(result.score==null||result.score<75||result.coverage<60)return {ready:false,reason:'Matching insuficiente o poca evidencia en el CV'};
-  if(info.experience.min!=null&&intelligenceState().years==='')return {ready:false,reason:'Falta confirmar años relevantes para este requisito'};
-  if(info.experience.min!=null&&Number(intelligenceState().years)<info.experience.min)return {ready:false,reason:'Experiencia confirmada inferior al requisito'};
   return {ready:true,score:result.score,reason:'País, reglas y encaje comprobables. '+(job.estado==='verificada'?'Verificada por ti.':'Anuncio identificado automáticamente; confirma el formulario al decidir postular.')};
 }
 function shortlistJobs(){
@@ -32,7 +33,8 @@ function shortlistJobs(){
 }
 function vShortlistSummary(){
   const recommended=shortlistJobs(),waiting=S.jobs.filter(job=>!shortlistAssessment(job).ready&&job.estado!=='excluida'&&!EN_PROCESO.includes(job.etapa));
+  const cvMessage=intelligenceCv()?.contenido?'Tu CV está disponible para el matching privado. Las ofertas que aún tienen dudas permanecen fuera de esta bandeja.':'Guarda tu CV en Mis CVs para que Radar pueda evaluar tu encaje sin enviarlo fuera del dispositivo.';
   const reasons={};waiting.forEach(job=>{const reason=shortlistAssessment(job).reason;reasons[reason]=(reasons[reason]||0)+1;});
-  return '<section class="card pad stack"><div class="row between"><div><span class="eyebrow">RADAR FILTRA POR TI</span><h2>'+recommended.length+' oportunidades preseleccionadas</h2></div><span class="pill p-acc">Sin límite de recomendaciones</span></div><p class="muted small">Radar consulta el anuncio original y aplica tus reglas. Las ofertas con dudas quedan fuera de esta bandeja; aquí decides cuáles te interesan, sin repetir el filtrado. No se confunde comprobar un anuncio con garantizar una contratación.</p>'+(recommended.length?'':'<div class="note">Hoy no hay ofertas con evidencia suficiente. No rellenamos la selección con vacantes dudosas. Guarda tu CV en Mis CVs para que Radar pueda evaluar tu encaje sin enviarlo fuera del dispositivo.</div>')+'<details><summary>Diagnóstico automático · archivo secundario, sin borrar datos</summary><ul class="small">'+Object.entries(reasons).map(([reason,count])=>'<li>'+esc(reason)+' ('+count+')</li>').join('')+'</ul><p class="muted small">La comprobación se realiza durante las búsquedas del servidor; no se ejecuta al abrir esta pantalla. Si un sitio bloquea el acceso automático, la oferta queda fuera de recomendaciones, sin presentarla como verificada.</p></details></section>';
+  return '<section class="card pad stack"><div class="row between"><div><span class="eyebrow">RADAR FILTRA POR TI</span><h2>'+recommended.length+' oportunidades preseleccionadas</h2></div><span class="pill p-acc">Sin límite de recomendaciones</span></div><p class="muted small">Radar consulta el anuncio original y aplica tus reglas. Las ofertas con dudas quedan fuera de esta bandeja; aquí decides cuáles te interesan, sin repetir el filtrado. No se confunde comprobar un anuncio con garantizar una contratación.</p>'+(recommended.length?'':'<div class="note">Hoy no hay ofertas con evidencia suficiente. No rellenamos la selección con vacantes dudosas. '+cvMessage+'</div>')+'<details><summary>Diagnóstico automático · archivo secundario, sin borrar datos</summary><ul class="small">'+Object.entries(reasons).map(([reason,count])=>'<li>'+esc(reason)+' ('+count+')</li>').join('')+'</ul><p class="muted small">La comprobación se realiza durante las búsquedas del servidor; no se ejecuta al abrir esta pantalla. Si un sitio bloquea el acceso automático, la oferta queda fuera de recomendaciones, sin presentarla como verificada.</p></details></section>';
 }
 function vRadarDates(job){const raw=intelligenceJob(job),first=raw.vista_primera_vez||job.creada,last=raw.revision?.checked_at;const format=value=>value?new Date(value).toLocaleString('es-DO',{timeZone:'America/Santo_Domingo',dateStyle:'medium',timeStyle:'short'}):'No registrada';return '<div class="radar-dates small"><span><strong>En Radar desde:</strong> '+esc(format(first))+'</span><span><strong>Última comprobación:</strong> '+esc(format(last))+'</span></div>';}
