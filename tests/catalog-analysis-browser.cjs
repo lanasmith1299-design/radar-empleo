@@ -30,8 +30,18 @@ const data={actualizado:now,fuentes:{},reanalisis:{fecha:now},vacantes:[
     await overview.waitFor();assert.ok((await overview.innerText()).includes('6 vacantes analizadas'));
     assert.ok((await overview.innerText()).includes('Cristian: 3 CVs (2 con contenido)'));
     for(const id of ['listas','compatibles','datos','excluidas','cerradas','proceso'])assert.equal(await overview.locator('[data-id="catalogo:'+id+'"] .num').innerText(),'1');
+    await page.setViewportSize({width:978,height:900});await page.waitForTimeout(250);
     await overview.locator('[data-id="catalogo:datos"]').click();
+    const heading=page.locator('#vacancy-results-title');await heading.waitFor();
+    assert.ok((await heading.innerText()).includes('Información por confirmar'));
+    assert.ok((await heading.innerText()).includes('Luz'));
+    assert.ok((await page.locator('#vacancy-results').innerText()).includes('1 resultado con los filtros actuales'));
+    const titleBox=await heading.boundingBox();assert.ok(titleBox.y>=0&&titleBox.y<900);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'vacancy-results-title');
+    assert.ok((await page.locator('[data-act="selJob"][data-id="missing"] .job-rank').innerText()).includes('#1'));
+    await page.locator('[data-act="selJob"][data-id="missing"]').click();
     const result=page.getByRole('region',{name:'Resultado del análisis'});await result.waitFor();
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'vacancy-detail');
     assert.ok((await result.innerText()).includes('Pago no publicado'));assert.ok((await result.innerText()).includes('País por confirmar'));
     await result.getByRole('button',{name:'Marcar como verificada por mí',exact:true}).click();
     await page.getByRole('dialog').waitFor();assert.equal(await page.evaluate(()=>STORE.perfiles.luz.seguimiento.missing?.estado),undefined);
@@ -40,6 +50,7 @@ const data={actualizado:now,fuentes:{},reanalisis:{fecha:now},vacantes:[
     assert.ok((await result.innerText()).includes('Datos que siguen sin confirmar'));
     assert.equal(await page.evaluate(()=>STORE.perfiles.luz.seguimiento.missing.revisionManual.datosPendientesAceptados.some(item=>item.name==='Pago')),true);
     await page.getByRole('button',{name:'Cristian',exact:true}).click();await overview.waitFor();
+    const overviewBox=await overview.boundingBox();assert.ok(overviewBox.y>=0&&overviewBox.y<900);
     assert.equal(await page.evaluate(()=>STORE.perfiles.cristian.seguimiento.missing?.estado),undefined);
     assert.equal(await overview.locator('[data-id="catalogo:datos"] .num').innerText(),'1');
     await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);

@@ -1,7 +1,7 @@
 'use strict';
 const intelligenceViews={};
 function intelligenceYears(){try{return localStorage.getItem('radar.intel.years.'+S.pid)||'';}catch{return '';}}
-function intelligenceState(){return intelligenceViews[S.pid]||(intelligenceViews[S.pid]={country:'DO',source:'',geoStatus:'',experience:'',category:'',currency:'',period:'',minimum:'',unknown:true,years:intelligenceYears(),cv:'',sort:'priority'});}
+function intelligenceState(){return intelligenceViews[S.pid]||(intelligenceViews[S.pid]={country:'DO',source:'',geoStatus:'',experience:'',category:'',currency:'',period:'',minimum:'',unknown:true,years:intelligenceYears(),cv:'',sort:'match'});}
 let intelligenceSourceData=null,intelligenceSourceIndex=new Map();
 function intelligenceJob(job){if(intelligenceSourceData!==S.data){intelligenceSourceData=S.data;intelligenceSourceIndex=new Map(((S.data&&S.data.vacantes)||[]).map(item=>[item.id,item]));}const original=intelligenceSourceIndex.get(job.id);return Object.assign({},original||{},job,{ubicacion:original?.ubicacion||job.ubicacion||'',pago_texto:original?.pago_texto||job.pago||'',filtro:original?.perfiles?.[S.pid]?.filtro||job.filtro||[]});}
 function intelligenceProfile(){return Object.assign({},P(),{country:intelligenceState().country,years:intelligenceState().years});}
@@ -18,19 +18,45 @@ function vIntelligenceFilters(){
     intelligenceSelect('currency','Moneda publicada',[['','Todas las monedas'],...['USD','EUR','GBP','CAD','AUD','DOP','MXN','BRL'].map(code=>[code,code]),['unknown','No confirmada']])+
     intelligenceSelect('period','Modalidad de remuneración',[['','Todos los períodos'],['hour','Por hora'],['month','Mensual'],['year','Anual'],['week','Semanal'],['unknown','Sin período']])+
     '<label class="f" for="intel-minimum">Mínimo USD/h equivalente<input id="intel-minimum" type="number" min="0" step="0.5" data-intel="minimum" value="'+esc(state.minimum)+'"></label>'+
-    intelligenceSelect('sort','Ordenar',[['priority','Prioridad original'],['salary','Mínimo USD/h'],['match','Matching del CV seleccionado']])+
+    intelligenceSelect('sort','Ordenar',[['priority','Prioridad original'],['salary','Mínimo USD/h'],['match','Compatibilidad y evidencia (recomendado)']])+
     '<label class="check"><input type="checkbox" data-intel="unknown" '+(state.unknown?'checked':'')+'> Conservar salario desconocido al filtrar mínimo</label></div><details><summary>Matching privado: CV y experiencia confirmada</summary><div class="grid2 intel-options">'+
     intelligenceSelect('cv','CV para comparar',[['','Base principal'],...S.cvs.map(item=>[item.id,item.nombre||'CV'])])+
     '<label class="f" for="intel-years">Años relevantes confirmados (opcional)<input id="intel-years" type="number" min="0" max="60" step="0.5" data-intel="years" value="'+esc(state.years)+'"></label></div><p class="muted small">La puntuación es orientativa y léxica, no una evaluación de contratación. No infiere años ni valida formación. Los datos desconocidos se muestran aparte.</p></details></section>';
 }
 function filterIntelligence(jobs){
-  const state=intelligenceState(),resume=intelligenceCv()?.contenido||'';
+  const state=intelligenceState();
   const rows=jobs.map(job=>{const raw=intelligenceJob(job);return {job,info:RadarIntelligence.analyze(raw,state.country),raw};}).filter(({info,raw})=>
     (!state.source||raw.fuente===state.source||raw.fuentes_detectadas?.includes(state.source))&&(!state.geoStatus||info.geography.status===state.geoStatus)&&(!state.experience||info.experience.level===state.experience)&&(!state.category||info.category===state.category)&&(!state.currency||info.salary.currency===state.currency)&&(!state.period||info.salary.period===state.period)&&
     (state.minimum===''||(info.salary.hourlyMin==null?state.unknown:info.salary.hourlyMin>=Number(state.minimum))));
   if(state.sort==='salary')rows.sort((first,second)=>(second.info.salary.hourlyMin??-1)-(first.info.salary.hourlyMin??-1));
-  if(state.sort==='match')rows.sort((first,second)=>(RadarIntelligence.match(second.raw,resume,intelligenceProfile()).score??-1)-(RadarIntelligence.match(first.raw,resume,intelligenceProfile()).score??-1));
+  if(state.sort==='match'){
+    rows.forEach(row=>row.rank=intelligenceRank(row.job));
+    rows.sort((a,b)=>a.rank.tier-b.rank.tier||b.rank.points-a.rank.points||b.rank.coverage-a.rank.coverage||b.rank.recent-a.rank.recent||b.rank.date-a.rank.date||(a.job.prioridad||9)-(b.job.prioridad||9)||String(a.job.id).localeCompare(String(b.job.id)));
+  }
   return rows.map(row=>row.job);
+}
+let intelligenceRankCache=null;
+function intelligenceRank(job){
+  const state=intelligenceState(),resume=intelligenceCv(),minute=Math.floor(Date.now()/60000);
+  if(!intelligenceRankCache||intelligenceRankCache.jobs!==S.jobs||intelligenceRankCache.source!==S.data||intelligenceRankCache.pid!==S.pid||intelligenceRankCache.country!==state.country||intelligenceRankCache.years!==state.years||intelligenceRankCache.resume!==resume?.contenido||intelligenceRankCache.minimum!==P().pagoMin||intelligenceRankCache.minute!==minute)intelligenceRankCache={jobs:S.jobs,source:S.data,pid:S.pid,country:state.country,years:state.years,resume:resume?.contenido,minimum:P().pagoMin,minute,items:new Map()};
+  if(intelligenceRankCache.items.has(job.id))return intelligenceRankCache.items.get(job.id);
+  const raw=intelligenceJob(job),info=RadarIntelligence.analyze(raw,state.country),recent=shortlistVerification(job).recent;
+  const rules=raw.perfiles?.[S.pid]?.estado||job.auto;
+  const yearsInsufficient=info.experience.min!=null&&state.years!==''&&Number(state.years)<info.experience.min;
+  const payInsufficient=Number(P().pagoMin)>0&&info.salary.hourlyMax!=null&&info.salary.hourlyMax<Number(P().pagoMin);
+  const blocked=job.estado==='excluida'||rules==='excluida'||raw.revision?.status==='closed'||info.geography.status==='ineligible'||yearsInsufficient||payInsufficient;
+  const result=blocked||!resume?.contenido?null:RadarIntelligence.match(raw,resume.contenido,intelligenceProfile());
+  const originalConfirmed=recent&&raw.revision?.location_source==='original'&&raw.revision?.remote_source==='original';
+  const yearsConfirmed=info.experience.min==null||state.years!=='';
+  const payConfirmed=!(Number(P().pagoMin)>0)||info.salary.hourlyMin!=null&&info.salary.hourlyMin>=Number(P().pagoMin);
+  const passes=rules==='cumple'||job.estado==='verificada';
+  const tier=blocked?4:info.geography.status!=='eligible'?3:passes&&originalConfirmed&&yearsConfirmed&&payConfirmed?0:passes?1:2;
+  const rank={tier,score:result?.score??null,coverage:result?.coverage||0,points:result?.score==null?-1:result.score*result.coverage/100,recent:Number(recent),date:Date.parse(raw.vista_primera_vez||'')||0,blocked};
+  intelligenceRankCache.items.set(job.id,rank);return rank;
+}
+function vIntelligenceRank(job,index){
+  const rank=intelligenceRank(job);
+  return '<span class="job-rank"><strong>#'+(index+1)+'</strong><span>'+(rank.blocked?'No elegible para priorizar':rank.score==null?'Compatibilidad sin calcular':rank.score+'% de compatibilidad estimada · Datos comparables '+rank.coverage+'%')+'</span></span>';
 }
 function vIntelligenceDetails(job){
   const raw=intelligenceJob(job),state=intelligenceState(),info=RadarIntelligence.analyze(raw,state.country),selected=intelligenceCv(),result=RadarIntelligence.match(raw,selected?.contenido||'',intelligenceProfile());

@@ -2,6 +2,21 @@
 const catalogCategories={listas:'Listas para decidir',compatibles:'Pasan reglas preliminares',datos:'Información por confirmar',manuales:'Revisión manual guardada',excluidas:'Descartadas con motivo',cerradas:'Original cerrado',proceso:'En seguimiento'};
 let catalogAnalysisCache=null;
 const catalogDefaults=new Set();
+function scrollVacancySection(id,focus=false){
+  const element=document.getElementById(id);if(!element)return;
+  if(focus&&element.focus)element.focus({preventScroll:true});
+  const top=element.getBoundingClientRect().top+window.scrollY-(document.querySelector('.top')?.getBoundingClientRect().height||0)-16;
+  window.scrollTo(0,Math.max(0,top));
+}
+function focusVacancyResults(){
+  const list=document.querySelector('[data-keep="jobs"]');if(list)list.scrollTop=0;
+  scrollVacancySection('vacancy-results-title',true);
+}
+function vVacancyResultsHeading(count){
+  const legacy={recomendadas:'Preseleccionadas',verificada:'Verificadas por ti',pendiente:'Información pendiente',excluida:'Descartadas',proceso:'Mis postulaciones',entrenamiento:'En entrenamiento',todas:'Historial completo'};
+  const label=S.filtro.startsWith('catalogo:')?(catalogCategories[S.filtro.slice(9)]||'Catálogo completo'):(legacy[S.filtro]||'Vacantes');
+  return '<div class="row between results-heading"><div><h2 id="vacancy-results-title" tabindex="-1">'+esc(label)+' · '+esc(nombreP())+'</h2><p class="small" role="status">'+count+' '+(count===1?'resultado':'resultados')+' con los filtros actuales</p></div><button class="btn small" type="button" data-catalog-top>Volver a las categorías</button></div><p class="muted small">El porcentaje indica compatibilidad estimada con tu CV, no probabilidad de respuesta ni contratación. El orden recomendado combina encaje, cobertura de datos, país y comprobación del original.</p>';
+}
 function catalogAssessment(job){
   const raw=intelligenceJob(job);
   const current=raw.perfiles?.[S.pid];
@@ -35,7 +50,7 @@ function catalogActivateDefault(){
 function vCatalogAnalysis(){
   const rows=catalogRows(),counts=Object.fromEntries(Object.keys(catalogCategories).map(key=>[key,0]));rows.forEach(row=>counts[row.assessment.category]++);
   const cvCounts=PERFILES.map(profile=>{const cvs=Object.values(STORE.perfiles[profile.id]?.cvs||{});return esc(profile.nombre)+': '+cvs.length+' CVs ('+cvs.filter(cv=>String(cv.contenido||'').trim()).length+' con contenido)';}).join(' · ');
-  return '<section class="card pad stack" aria-label="Análisis del catálogo por perfil"><div><span class="eyebrow">CATÁLOGO ANTERIOR Y BÚSQUEDAS NUEVAS</span><h2>'+rows.length+' vacantes analizadas para '+esc(nombreP())+'</h2></div><p class="small">'+cvCounts+'. El matching utiliza el CV de este perfil únicamente en el navegador.</p><p class="muted small">Las compatibles preliminares siguen en comprobación: un buen encaje no confirma que el anuncio original esté abierto. Las categorías muestran el resultado del análisis; no son una lista de tareas para que filtres las ofertas.</p><div class="catalog-categories">'+Object.entries(catalogCategories).map(([key,label])=>'<button class="tile" type="button" data-act="filtro" data-id="catalogo:'+key+'" aria-pressed="'+(S.filtro==='catalogo:'+key)+'"><span class="lbl">'+label+'</span><strong class="num">'+counts[key]+'</strong></button>').join('')+'</div><button class="btn small" type="button" data-act="filtro" data-id="catalogo:todas">Ver todas las analizadas ('+rows.length+')</button></section>';
+  return '<section class="card pad stack" id="catalog-overview" aria-label="Análisis del catálogo por perfil"><div><span class="eyebrow">CATÁLOGO ANTERIOR Y BÚSQUEDAS NUEVAS</span><h2>'+rows.length+' vacantes analizadas para '+esc(nombreP())+'</h2></div><p class="small">'+cvCounts+'. El matching utiliza el CV de este perfil únicamente en el navegador.</p><p class="muted small">Las compatibles preliminares siguen en comprobación: un buen encaje no confirma que el anuncio original esté abierto. Las categorías muestran el resultado del análisis; no son una lista de tareas para que filtres las ofertas.</p><div class="catalog-categories">'+Object.entries(catalogCategories).map(([key,label])=>'<button class="tile" type="button" data-act="filtro" data-id="catalogo:'+key+'" aria-pressed="'+(S.filtro==='catalogo:'+key)+'"><span class="lbl">'+label+'</span><strong class="num">'+counts[key]+'</strong></button>').join('')+'</div><button class="btn small" type="button" data-act="filtro" data-id="catalogo:todas">Ver todas las analizadas ('+rows.length+')</button></section>';
 }
 function catalogMissing(job){
   const raw=intelligenceJob(job),items=(raw.perfiles?.[S.pid]?.filtro||job.filtro||[]).filter(rule=>rule.resultado==='no se sabe').map(rule=>({name:rule.regla,detail:rule.detalle||'Dato no publicado'}));
@@ -68,3 +83,4 @@ function catalogConfirmManual(jobId){
   });
 }
 document.addEventListener('click',event=>{const button=event.target.closest('[data-catalog-verify]');if(!button)return;event.preventDefault();try{catalogConfirmManual(button.dataset.catalogVerify);}catch(error){toast(error.message||String(error),'bad');}});
+document.addEventListener('click',event=>{if(!event.target.closest('[data-catalog-top]'))return;event.preventDefault();scrollVacancySection('catalog-overview');});

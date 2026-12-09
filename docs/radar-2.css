@@ -11,6 +11,7 @@
 :root[data-theme=dark] .cv-adaptation-needed{background:#3b1923;color:#ffdce2;border-color:#ff7c96}:root[data-theme=dark] .cv-adaptation-draft{background:#342b19;color:#ffe3a5;border-color:#d9ad55}.cv-adaptation .btn{background:transparent}
 .source-table-wrap{max-width:100%;overflow:auto}.source-table{width:100%;min-width:820px;border-collapse:collapse;font-size:13px}.source-table th,.source-table td{padding:10px;text-align:left;border-bottom:1px solid var(--line)}.source-table caption{text-align:left;color:var(--muted);padding-bottom:12px}.source-table th{font-weight:700}
 .catalog-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.catalog-categories .tile{display:flex;flex-direction:column;gap:8px;text-align:left;min-width:0}.catalog-categories .num{font-size:30px}
+.job-rank{display:flex;align-items:baseline;gap:9px;margin:9px 0;color:var(--accent);font-size:12px}.job-rank>strong{font-size:18px;white-space:nowrap}.results-heading h2{font-size:21px}.results-heading p{margin:7px 0 12px}#vacancy-results-title:focus,#vacancy-detail:focus{outline:2px solid var(--accent);outline-offset:5px}
 main{max-width:1440px;padding:26px 28px;gap:22px}.pad{padding:22px}
 .intelligence-hero{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:38px 40px;border-radius:22px;background:linear-gradient(115deg,#262448,#393467 65%,#524290);color:#fff;overflow:hidden}
 .eyebrow{font-size:10px;font-weight:800;letter-spacing:1.8px;display:block;margin-bottom:12px}

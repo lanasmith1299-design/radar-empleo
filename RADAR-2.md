@@ -167,12 +167,38 @@ fechas. `tests/catalog-analysis-browser.cjs` valida el flujo en escritorio/móvi
 con CVs ficticios y sin solicitudes externas. La reevaluación pública y el
 matching local son heurísticos: las reglas de texto libre no se reinterpretan
 con IA y un término no reconocido puede requerir enriquecimiento posterior.
-Validación de esta entrega: 54 grupos Python y 50 Node aprobados, sintaxis Python
+Validación de esta entrega: 54 grupos Python y 51 Node aprobados, sintaxis Python
 compilada y prueba de navegador de categorías/decisión manual con datos ficticios
 en un origen temporal separado del utilizado por el usuario. No se han leído los
 CVs reales importados ni se han incluido resultados de trabajo en el commit.
 
-### Preparación del CV
+### Navegación y orden de resultados
+
+Seleccionar una categoría desplaza la página a su lista y enfoca un encabezado
+con categoría, perfil y número de resultados de los filtros actuales. La lista
+vuelve a su inicio. Cambiar de perfil vuelve al resumen de categorías; abrir
+una tarjeta en una ventana estrecha lleva a su ficha respetando la cabecera fija.
+Se conserva el acceso a filtros, diagnóstico y vuelta al resumen.
+
+El orden inicial es compatibilidad y evidencia. Las tarjetas se enumeran según
+la vista actual y muestran el encaje léxico estimado y la cobertura de datos
+comparables. No hay datos para calcular probabilidades reales de respuesta o
+contratación y no se muestran como tales. El orden prioriza país, ausencia de
+incompatibilidades explícitas, reglas y comprobación del original; dentro de
+esos grupos combina porcentaje de encaje y cobertura, con criterios estables
+de fecha/prioridad para desempatar. Los casos incompatibles no reciben un
+porcentaje que sugiera una oportunidad válida. Los porcentajes son orientativos,
+no validan requisitos fuera del vocabulario ni garantizan una entrevista.
+
+El ranking calcula cada matching una vez por vacante y contexto, reutilizando sus
+resultados al ordenar y pintar las tarjetas. Cambiar CV, perfil, país, años,
+mínimo salarial, catálogo o ventana temporal invalida la caché en memoria.
+No se persisten probabilidades ni se envía el CV a servicios externos.
+La regresión de navegador incluye una ventana de 978 px, selección de categoría,
+foco visible, numeración, cambio de perfil y acceso a la ficha. Se ejecuta con
+datos ficticios en un origen de prueba distinto al utilizado por el usuario.
+
+### Conservación del maestro
 
 `docs/cv-adaptation.js` muestra un aviso rojo en Vacantes y en la ficha cuando
 una oferta con original y reglas comprobables menciona términos reconocidos sin
