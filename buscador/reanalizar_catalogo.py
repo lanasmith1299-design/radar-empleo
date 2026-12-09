@@ -63,6 +63,8 @@ def reanalyze(catalogs, config, on_progress=None):
         if item.get('revision', {}).get('status') == 'closed':
             for evaluation in item['perfiles'].values():
                 evaluation.update(estado='excluida', prioridad=4, motivo='El anuncio original indica que está cerrado')
+        item['costos'] = buscar.equipment_policy(raw['descripcion_txt'])
+        item.setdefault('publicada_fuente', item.get('publicada'))
         item.update(pago_min_hora=raw.get('pago_min_hora'), pago_max_hora=raw.get('pago_max_hora'),
                     intelligence=buscar.analyze(raw), reanalizada_en=now)
         if on_progress and (index % 250 == 0 or index == len(rows)):

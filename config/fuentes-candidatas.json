@@ -1,0 +1,980 @@
+{
+  "version": 1,
+  "actualizado": "2026-12-09",
+  "origen": "Acuerdos del chat Mejoras a Radar 2.0; catálogo candidato, no 165 conectores activos",
+  "fuentes": [
+    {
+      "nombre": "Globaltize",
+      "web": "https://globaltize.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "HireLATAM / Portal de vacantes",
+      "web": "https://recruiterflow.com/hirelatam/jobs?location=Remote",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Hire With Near",
+      "web": "https://www.hirewithnear.com/find-a-job",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Somewhere",
+      "web": "https://somewhere.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Paired",
+      "web": "https://www.paired.so/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Remote Talent LATAM",
+      "web": "https://remotetalentlatam.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Virtual Latinos",
+      "web": "https://www.virtuallatinos.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Hire Horatio",
+      "web": "https://hirehoratio.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Remote Leverage",
+      "web": "https://remoteleverage.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "20four7VA",
+      "web": "https://20four7va.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Sagan",
+      "web": "https://saganrecruitment.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "WorldTeams",
+      "web": "https://worldteams.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Job Duck",
+      "web": "https://jobduck.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Wing Assistant",
+      "web": "https://wingassistant.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Persona",
+      "web": "https://www.personatalent.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Pavago",
+      "web": "https://pavago.co/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "BruntWork",
+      "web": "https://www.bruntwork.co/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Scale Up Recruiting Partners",
+      "web": "https://www.scaleup.team/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Uptalent.io",
+      "web": "https://www.uptalent.io/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Prosana",
+      "web": "https://www.prosana.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Puente Talent Partners",
+      "web": "https://puentetalent.com/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Talent Bridging",
+      "web": "https://talentbridging.com/talent-network/latam/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Purple Hiring",
+      "web": "https://www.gowithpurple.com/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "workLATAM",
+      "web": "https://worklatam.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "ModSquad",
+      "web": "https://modsquad.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "SupportYourApp",
+      "web": "https://apply.workable.com/supportyourapp/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "5CA",
+      "web": "https://5ca.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Keywords Studios",
+      "web": "https://www.keywordsstudios.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "PartnerHero",
+      "web": "https://www.partnerhero.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Helpware",
+      "web": "https://www.helpware.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Hugo",
+      "web": "https://hugoinc.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "SupportNinja",
+      "web": "https://www.supportninja.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "TaskUs",
+      "web": "https://www.taskus.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Foundever",
+      "web": "https://foundever.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "TTEC",
+      "web": "https://www.ttecjobs.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Concentrix",
+      "web": "https://jobs.concentrix.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Alorica",
+      "web": "https://www.alorica.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Teleperformance",
+      "web": "https://www.tp.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Sutherland",
+      "web": "https://www.sutherlandglobal.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Conduent",
+      "web": "https://careers.conduent.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Omni Interactions",
+      "web": "https://omniinteractions.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Working Solutions",
+      "web": "https://workingsolutions.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Liveops",
+      "web": "https://liveops.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Arise",
+      "web": "https://www.arise.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "CrewBloom",
+      "web": "https://crewbloom.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "1840 &amp; Company",
+      "web": "https://www.1840andco.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Boldr",
+      "web": "https://boldrimpact.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Outlier",
+      "web": "https://outlier.ai/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "CrowdGen by Appen",
+      "web": "https://crowdgen.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "OneForma",
+      "web": "https://www.oneforma.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "TELUS Digital AI",
+      "web": "https://www.telusdigital.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Welo Data",
+      "web": "https://www.welodata.ai/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "RWS TrainAI",
+      "web": "https://www.rws.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "DataForce",
+      "web": "https://dataforcecommunity.transperfect.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Toloka",
+      "web": "https://toloka.ai/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Clickworker",
+      "web": "https://www.clickworker.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "DataAnnotation",
+      "web": "https://www.dataannotation.tech/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Alignerr",
+      "web": "https://www.alignerr.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Mercor",
+      "web": "https://mercor.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Turing",
+      "web": "https://www.turing.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "micro1",
+      "web": "https://www.micro1.ai/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Invisible Technologies",
+      "web": "https://www.invisible.co/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Mindrift",
+      "web": "https://mindrift.ai/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "LILT",
+      "web": "https://lilt.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "SuperAnnotate",
+      "web": "https://www.superannotate.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Sama",
+      "web": "https://www.sama.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "TaskVerse",
+      "web": "https://taskverse.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Prolific",
+      "web": "https://www.prolific.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Microworkers",
+      "web": "https://www.microworkers.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Neevo",
+      "web": "https://www.neevo.ai/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "YPAI",
+      "web": "https://freelancer.ypai.ai/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Greenhouse",
+      "web": "https://www.greenhouse.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Lever",
+      "web": "https://www.lever.co/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Ashby",
+      "web": "https://www.ashbyhq.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Workable",
+      "web": "https://jobs.workable.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Workday",
+      "web": "https://www.workday.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "SmartRecruiters",
+      "web": "https://jobs.smartrecruiters.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Recruitee",
+      "web": "https://recruitee.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Teamtailor",
+      "web": "https://www.teamtailor.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "BambooHR",
+      "web": "https://www.bamboohr.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "JazzHR",
+      "web": "https://www.jazzhr.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Breezy HR",
+      "web": "https://breezy.hr/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Recruiterflow",
+      "web": "https://recruiterflow.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Manatal",
+      "web": "https://www.manatal.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Zoho Recruit",
+      "web": "https://www.zoho.com/recruit/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Rippling",
+      "web": "https://www.rippling.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Pinpoint",
+      "web": "https://www.pinpointhq.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Dover",
+      "web": "https://www.dover.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "ApplicantPro",
+      "web": "https://www.applicantpro.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "iCIMS",
+      "web": "https://www.icims.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Automattic",
+      "web": "https://automattic.com/work-with-us/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "GitLab",
+      "web": "https://about.gitlab.com/jobs/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Zapier",
+      "web": "https://zapier.com/jobs",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Canonical",
+      "web": "https://canonical.com/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Deel",
+      "web": "https://www.deel.com/careers/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Remote",
+      "web": "https://remote.com/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Oyster",
+      "web": "https://www.oysterhr.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "SafetyWing",
+      "web": "https://safetywing.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Shopify",
+      "web": "https://www.shopify.com/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Hotjar",
+      "web": "https://www.hotjar.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Buffer",
+      "web": "https://buffer.com/journey",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Doist",
+      "web": "https://doist.com/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Hostinger",
+      "web": "https://www.hostinger.com/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Cloudbeds",
+      "web": "https://www.cloudbeds.com/careers/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Clipboard Health",
+      "web": "https://www.clipboardhealth.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Binance",
+      "web": "https://www.binance.com/en/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Kraken",
+      "web": "https://www.kraken.com/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Bitso",
+      "web": "https://bitso.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "dLocal",
+      "web": "https://www.dlocal.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "BairesDev",
+      "web": "https://www.bairesdev.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "EPAM",
+      "web": "https://www.epam.com/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Airbnb",
+      "web": "https://careers.airbnb.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Electronic Arts",
+      "web": "https://www.ea.com/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Roblox",
+      "web": "https://careers.roblox.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Epic Games",
+      "web": "https://www.epicgames.com/site/careers",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "LinkedIn",
+      "web": "https://www.linkedin.com/jobs/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Indeed",
+      "web": "https://www.indeed.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Glassdoor",
+      "web": "https://www.glassdoor.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Google Jobs",
+      "web": "https://www.google.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Upwork",
+      "web": "https://www.upwork.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Workana",
+      "web": "https://www.workana.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Contra",
+      "web": "https://contra.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Hubstaff Talent",
+      "web": "https://talent.hubstaff.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "AI Trainers Jobs",
+      "web": "https://aitrainers.jobs/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "The Bot Faculty",
+      "web": "https://www.thebotfaculty.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Get AI Work",
+      "web": "https://getaiwork.com/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "ProjectHire AI",
+      "web": "https://projecthire.ai/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Jobright AI",
+      "web": "https://jobright.ai/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "TalentAid",
+      "web": "https://talentaid.ai/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Simplify",
+      "web": "https://simplify.jobs/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "LoopCV",
+      "web": "https://www.loopcv.pro/",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "Pendiente de auditoría de acceso público, costos y cobertura RD; no es una integración activa."
+    },
+    {
+      "nombre": "Torre.ai general",
+      "web": "https://torre.ai/search/jobs",
+      "estado": "candidata",
+      "elegibilidad": "por_vacante",
+      "nota": "La elegibilidad y gratuidad se comprueban por vacante, no por la empresa."
+    },
+    {
+      "nombre": "Globaltize Careers",
+      "web": "https://globaltize.com/careers",
+      "estado": "descubrimiento",
+      "elegibilidad": "por_vacante",
+      "nota": "La elegibilidad y gratuidad se comprueban por vacante, no por la empresa."
+    },
+    {
+      "nombre": "Globaltize — Torre",
+      "web": "https://torre.ai/careers/Globaltize",
+      "estado": "descubrimiento",
+      "elegibilidad": "por_vacante",
+      "nota": "La elegibilidad y gratuidad se comprueban por vacante, no por la empresa."
+    },
+    {
+      "nombre": "Omni Interactions",
+      "web": "https://omniinteractions.com/apply/",
+      "estado": "descubrimiento",
+      "elegibilidad": "watchlist",
+      "nota": "La elegibilidad y gratuidad se comprueban por vacante, no por la empresa."
+    },
+    {
+      "nombre": "Cyberbacker Careers",
+      "web": "https://cyberbackercareers.com/",
+      "estado": "descubrimiento",
+      "elegibilidad": "watchlist",
+      "nota": "La elegibilidad y gratuidad se comprueban por vacante, no por la empresa."
+    },
+    {
+      "nombre": "Cyberbacker — Torre",
+      "web": "https://torre.ai/careers/Cyberbacker2",
+      "estado": "descubrimiento",
+      "elegibilidad": "watchlist",
+      "nota": "La elegibilidad y gratuidad se comprueban por vacante, no por la empresa."
+    },
+    {
+      "nombre": "Cyberbacker — LinkedIn",
+      "web": "https://www.linkedin.com/company/cyberbackercareers",
+      "estado": "candidata",
+      "elegibilidad": "watchlist",
+      "nota": "Solo descubrimiento de publicaciones compartidas; sin acceso a grupos o cuentas privadas."
+    },
+    {
+      "nombre": "Cyberbacker — Instagram",
+      "web": "https://www.instagram.com/cyberbackercareersph/",
+      "estado": "candidata",
+      "elegibilidad": "watchlist",
+      "nota": "Solo descubrimiento de publicaciones compartidas; sin acceso a grupos o cuentas privadas."
+    }
+  ]
+}

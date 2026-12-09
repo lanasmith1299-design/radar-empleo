@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'buscador'))
 search = importlib.import_module('buscar')
 proof = importlib.import_module('verification')
 extra = importlib.import_module('extra_sources')
-BODY = 'Fully remote. No experience required. English and Spanish. Email and tickets. USD 20/hour. '+ 'Maintain accurate records and process billing documents in Excel with attention to detail. '*12
+BODY = 'No upfront costs. Fully remote. No experience required. English and Spanish. Email and tickets. USD 20/hour. '+ 'Maintain accurate records and process billing documents in Excel with attention to detail. '*12
 
 
 def job(company, location='Dominican Republic', url=None):
@@ -53,7 +53,8 @@ class PriorityTests(unittest.TestCase):
             data = json.loads(Path(search.SALIDA).read_text(encoding='utf8'))
         self.assertEqual(len(data['vacantes']), 2)
         result = next(row for row in data['vacantes'] if row['empresa']=='promising')
-        self.assertEqual(result['url'], source_link)
+        self.assertEqual(result['url'], original_link)
+        self.assertEqual(result['url_fuente'], source_link)
         self.assertEqual(result['url_original'], original_link)
         self.assertEqual(result['revision']['location_source'], 'original')
 

@@ -9,7 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'buscador'))
 archive = importlib.import_module('reanalizar_catalogo')
 search = importlib.import_module('buscar')
-BODY = 'Fully remote from Dominican Republic. No experience required. Work by email and tickets. USD 20/hour. ' + 'Maintain accurate records in Excel. ' * 20
+BODY = 'No upfront costs. Fully remote from Dominican Republic. No experience required. Work by email and tickets. USD 20/hour. ' + 'Maintain accurate records in Excel. ' * 20
 
 
 class ReanalysisTests(unittest.TestCase):

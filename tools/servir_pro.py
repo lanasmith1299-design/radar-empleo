@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ('index.html', 'theme.js', 'radar-2.css', 'intelligence.js',
-          'intelligence-ui.js', 'shortlist.js', 'source-status.js',
+          'intelligence-ui.js', 'job-evidence.js', 'shortlist.js', 'source-status.js',
           'cv-adaptation.js', 'catalog-analysis.js', 'pro-storage.js', 'pro-privacy.js')
 
 
@@ -35,6 +35,9 @@ def public_data(path):
     # Solo datos públicos del buscador; nunca archivos de respaldo.
     result = {key: data[key] for key in ('actualizado', 'fuentes')}
     result['vacantes'] = jobs
+    candidates = ROOT / 'config/fuentes-candidatas.json'
+    if candidates.is_file():
+        result['fuentes_candidatas'] = json.loads(candidates.read_text(encoding='utf8'))['fuentes']
     if isinstance(data.get('reanalisis'), dict):
         result['reanalisis'] = data['reanalisis']
     return json.dumps(result, ensure_ascii=False).encode('utf8')

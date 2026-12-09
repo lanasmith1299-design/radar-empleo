@@ -7,6 +7,8 @@ import xml.etree.ElementTree as ET
 
 from intelligence import CATEGORIES, geography, normalize
 from verification import clear_source_originals, register_original
+from discovery_sources import discover
+from mercor_source import mercor
 
 
 class SourceBatch(list):
@@ -26,7 +28,7 @@ def remote(location, description=''):
 
 
 def posting(record, original_remote):
-    result = {'@type': 'JobPosting', 'title': record['puesto'], 'description': record['descripcion'], 'employmentType': record.get('tipo') or ''}
+    result = {'@type': 'JobPosting', 'title': record['puesto'], 'description': record['descripcion'], 'employmentType': record.get('tipo') or '', 'datePosted': record.get('publicada')}
     if record.get('ubicacion'):
         result['applicantLocationRequirements'] = {'@type': 'Country', 'name': record['ubicacion']}
     if original_remote:
@@ -41,7 +43,7 @@ def record(source, title, url, location, description, **fields):
 
 
 def register(source, item, proof_url, original_remote):
-    if not item['descripcion_completa'] or re.search(r'talent pool|open application|general application|future opportunit', item['puesto'], re.I):
+    if not item['descripcion_completa'] or re.search(r'talent (?:pool|network|community)|active pooling|open application|general application|future opportunit', item['puesto'], re.I):
         return
     register_original(item['url'], item['puesto'], posting(item, original_remote), proof_url, source['nombre'])
 
@@ -202,7 +204,10 @@ def jobspresso(source, fetch):
 def build_sources(fetch, path):
     with open(path, encoding='utf-8') as file:
         config = json.load(file)
-    adapters = {'lever': lever, 'greenhouse': greenhouse, 'ashby': ashby, 'workable': workable, 'arbeitnow': arbeitnow, 'jobspresso': jobspresso}
+    adapters = {'lever': lever, 'greenhouse': greenhouse, 'ashby': ashby, 'workable': workable, 'arbeitnow': arbeitnow, 'jobspresso': jobspresso,
+                'mercor': lambda source, fetch: mercor(source, fetch, record, SourceBatch),
+                'torre_public': lambda source, fetch: discover(source, fetch, record, SourceBatch),
+                'public_portal': lambda source, fetch: discover(source, fetch, record, SourceBatch)}
     sources = {}
     for source in config['fuentes']:
         if source['nombre'] in sources or source['tipo'] not in adapters or source.get('tablero') and not re.fullmatch(r'[a-zA-Z0-9_-]+', source['tablero']):

@@ -3,7 +3,7 @@ const intelligenceViews={};
 function intelligenceYears(){try{return localStorage.getItem('radar.intel.years.'+S.pid)||'';}catch{return '';}}
 function intelligenceState(){return intelligenceViews[S.pid]||(intelligenceViews[S.pid]={country:'DO',source:'',geoStatus:'',experience:'',category:'',currency:'',period:'',minimum:'',unknown:true,years:intelligenceYears(),cv:'',sort:'match'});}
 let intelligenceSourceData=null,intelligenceSourceIndex=new Map();
-function intelligenceJob(job){if(intelligenceSourceData!==S.data){intelligenceSourceData=S.data;intelligenceSourceIndex=new Map(((S.data&&S.data.vacantes)||[]).map(item=>[item.id,item]));}const original=intelligenceSourceIndex.get(job.id);return Object.assign({},original||{},job,{ubicacion:original?.ubicacion||job.ubicacion||'',pago_texto:original?.pago_texto||job.pago||'',filtro:original?.perfiles?.[S.pid]?.filtro||job.filtro||[]});}
+function intelligenceJob(job){if(intelligenceSourceData!==S.data){intelligenceSourceData=S.data;intelligenceSourceIndex=new Map(((S.data&&S.data.vacantes)||[]).map(item=>[item.id,item]));}const original=intelligenceSourceIndex.get(job.id);return Object.assign({},original||{},job,{revision:original?.revision||job.revision,costos:original?.costos||job.costos,url_original:original?.url_original||job.url_original,publicada_fuente:original?.publicada_fuente||original?.publicada||job.publicada_fuente,publicada_original:original?.publicada_original||job.publicada_original,tipo_oportunidad:original?.tipo_oportunidad||job.tipo_oportunidad,ubicacion:original?.ubicacion||job.ubicacion||'',pago_texto:original?.pago_texto||job.pago||'',filtro:original?.perfiles?.[S.pid]?.filtro||job.filtro||[]});}
 function intelligenceProfile(){return Object.assign({},P(),{country:intelligenceState().country,years:intelligenceState().years});}
 function intelligenceCv(){const usable=S.cvs.filter(item=>String(item.contenido||'').trim());return usable.find(item=>item.id===intelligenceState().cv)||usable.find(item=>item.principal)||usable.find(item=>item.tipo!=='ajustado')||usable[0];}
 function intelligenceSelect(key,label,options){const state=intelligenceState();return '<label class="f" for="intel-'+key+'">'+label+'<select id="intel-'+key+'" data-intel="'+key+'">'+options.map(([value,text])=>'<option value="'+esc(value)+'" '+(String(state[key])===value?'selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>';}
@@ -31,7 +31,7 @@ function filterIntelligence(jobs){
   if(state.sort==='salary')rows.sort((first,second)=>(second.info.salary.hourlyMin??-1)-(first.info.salary.hourlyMin??-1));
   if(state.sort==='match'){
     rows.forEach(row=>row.rank=intelligenceRank(row.job));
-    rows.sort((a,b)=>a.rank.tier-b.rank.tier||b.rank.points-a.rank.points||b.rank.coverage-a.rank.coverage||b.rank.recent-a.rank.recent||b.rank.date-a.rank.date||(a.job.prioridad||9)-(b.job.prioridad||9)||String(a.job.id).localeCompare(String(b.job.id)));
+    rows.sort((a,b)=>a.rank.tier-b.rank.tier||b.rank.points-a.rank.points||b.rank.coverage-a.rank.coverage||b.rank.recency-a.rank.recency||b.rank.recent-a.rank.recent||b.rank.date-a.rank.date||(a.job.prioridad||9)-(b.job.prioridad||9)||String(a.job.id).localeCompare(String(b.job.id)));
   }
   return rows.map(row=>row.job);
 }
@@ -44,14 +44,14 @@ function intelligenceRank(job){
   const rules=raw.perfiles?.[S.pid]?.estado||job.auto;
   const yearsInsufficient=info.experience.min!=null&&state.years!==''&&Number(state.years)<info.experience.min;
   const payInsufficient=Number(P().pagoMin)>0&&info.salary.hourlyMax!=null&&info.salary.hourlyMax<Number(P().pagoMin);
-  const blocked=job.estado==='excluida'||rules==='excluida'||raw.revision?.status==='closed'||info.geography.status==='ineligible'||yearsInsufficient||payInsufficient;
+  const blocked=RadarEvidence.costs(raw).status==='blocked'||['talent_pool','different_or_general'].includes(raw.revision?.application_status)||job.estado==='excluida'||rules==='excluida'||raw.revision?.status==='closed'||info.geography.status==='ineligible'||yearsInsufficient||payInsufficient;
   const result=blocked||!resume?.contenido?null:RadarIntelligence.match(raw,resume.contenido,intelligenceProfile());
   const originalConfirmed=recent&&raw.revision?.location_source==='original'&&raw.revision?.remote_source==='original';
   const yearsConfirmed=info.experience.min==null||state.years!=='';
   const payConfirmed=!(Number(P().pagoMin)>0)||info.salary.hourlyMin!=null&&info.salary.hourlyMin>=Number(P().pagoMin);
   const passes=rules==='cumple'||job.estado==='verificada';
   const tier=blocked?4:info.geography.status!=='eligible'?3:passes&&originalConfirmed&&yearsConfirmed&&payConfirmed?0:passes?1:2;
-  const rank={tier,score:result?.score??null,coverage:result?.coverage||0,points:result?.score==null?-1:result.score*result.coverage/100,recent:Number(recent),date:Date.parse(raw.vista_primera_vez||'')||0,blocked};
+  const rank={tier,score:result?.score??null,coverage:result?.coverage||0,points:result?.score==null?-1:result.score*result.coverage/100,recent:Number(recent),recency:RadarEvidence.publication(raw).score,date:Date.parse(raw.vista_primera_vez||'')||0,blocked};
   intelligenceRankCache.items.set(job.id,rank);return rank;
 }
 function vIntelligenceRank(job,index){

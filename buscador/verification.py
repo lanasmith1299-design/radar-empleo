@@ -14,6 +14,8 @@ HOSTS = ('remotive.com', 'himalayas.app', 'jobicy.com', 'remoteok.com',
          'ashbyhq.com', 'greenhouse.io', 'lever.co', 'workable.com',
          'breezy.hr', 'applytojob.com')
 HOSTS += ('arbeitnow.com', 'jobspresso.co', 'canonical.com', '5ca.com')
+HOSTS += ('mercor.com', 'torre.ai', 'globaltize.com', 'cyberbackercareers.com', 'omniinteractions.com', 'myworkdayjobs.com', 'smartrecruiters.com', 'recruitee.com', 'teamtailor.com')
+ATS_HOSTS += ('mercor.com', 'myworkdayjobs.com', 'smartrecruiters.com', 'recruitee.com', 'teamtailor.com')
 _ORIGINALS = {}
 _HOST_DENIALS = {}
 _PAUSED_HOSTS = {}
@@ -41,11 +43,25 @@ def register_original(url, title, posting, proof_url, source):
             return
     except ValueError:
         return
-    _ORIGINALS[original_key(url, title)] = (copy.deepcopy(posting), {'status': 'accessible', 'reason': 'Publicación activa y descripción completa en la API pública original del empleador; formulario no comprobado', 'checked_at': dt.datetime.now(dt.timezone.utc).isoformat(), 'url': url, 'method': 'employer_public_api', 'proof_url': proof_url, 'source': source})
+    _ORIGINALS[original_key(url, title)] = (copy.deepcopy(posting), {'status': 'accessible', 'application_status': 'listed', 'identity': 'same_posting', 'reason': 'Publicación activa y descripción completa en la API pública original del empleador; formulario no comprobado', 'checked_at': dt.datetime.now(dt.timezone.utc).isoformat(), 'url': url, 'method': 'employer_public_api', 'proof_url': proof_url, 'source': source, 'date_posted': posting.get('datePosted')})
 
 
 def has_original(job):
     return original_key(job.get('url'), job.get('puesto')) in _ORIGINALS
+
+
+def invalidate_original(url, title):
+    _ORIGINALS.pop(original_key(url, title), None)
+
+
+def register_public_listing(url, title, posting, proof_url, listing):
+    """La misma identidad y estado publicados por Mercor, no un mirror o formulario genérico."""
+    parsed = urllib.parse.urlsplit(url)
+    if listing.get('listingType') == 'evergreen' or re.search(r'talent (?:pool|network)|active pooling', title, re.I):
+        return
+    if proof_url != 'https://work.mercor.com/explore' or parsed.hostname != 'work.mercor.com' or parsed.scheme != 'https' or listing.get('listingId') not in parsed.path.split('/') or listing.get('title') != title or posting.get('title') != title or listing.get('status') != 'active' or listing.get('disableApplications') is not False or listing.get('deletedAt') or listing.get('isPrivate') or not posting.get('description'):
+        return
+    _ORIGINALS[original_key(url, title)] = (copy.deepcopy(posting), {'status':'accessible','application_status':'listed','identity':'same_posting','checked_at':dt.datetime.now(dt.timezone.utc).isoformat(),'url':url,'method':'employer_public_listing','proof_url':proof_url,'source':'Mercor','date_posted':posting.get('datePosted'),'reason':'Misma publicación activa en el catálogo público de Mercor, solicitudes habilitadas; formulario no enviado'})
 
 
 def allowed_url(url):
@@ -104,7 +120,7 @@ def follow_originals(job, links, depth):
     for url in links:
         result, posting = verify(dict(job, url=url), depth=depth + 1)
         requests += result.get('network_requests', 0)
-        if result['status'] == 'accessible':
+        if result['status'] in ('accessible', 'closed') or result.get('application_status') == 'talent_pool':
             return dict(result, network_requests=requests), posting, requests
     return None, None, requests
 
@@ -123,12 +139,14 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def inspect_page(page, title):
-    text = html.unescape(re.sub(r'<[^>]+>', ' ', page))
+    visible = re.sub(r'<(?:script|style)\b[^>]*>.*?</(?:script|style)>', ' ', page, flags=re.I | re.S)
+    text = html.unescape(re.sub(r'<[^>]+>', ' ', visible))
     text = re.sub(r'\s+', ' ', text).lower()
-    if re.search(r'this (?:job|position) (?:is |has been )?(?:closed|filled|no longer available)|job (?:has expired|not found)|vacante (?:cerrada|no disponible)', text):
-        return {'status': 'closed', 'reason': 'La página indica que la vacante está cerrada'}, None
     if re.search(r'verify you are human|checking your browser|captcha|access denied', text):
         return {'status': 'unknown', 'reason': 'El sitio requiere comprobación interactiva'}, None
+    closed = re.search(r'(?:this (?:job|position|role)|' + re.escape(str(title).lower()) + r') (?:is |has been )?(?:closed|filled|no longer available|no longer accepting (?:applications|participants))|no longer accepting applications|(?:applications?|recruitment) (?:are |is )?(?:closed|no longer accepted)|position has been filled|job (?:has expired|posting expired|not found)|vacante (?:cerrada|no disponible)|ya no (?:acepta|recibe) (?:postulaciones|solicitudes)', text)
+    if closed:
+        return {'status': 'closed', 'application_status': 'closed', 'reason': 'La página indica cierre: ' + closed.group(0)[:160]}, None
     for script in re.findall(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', page, re.I | re.S):
         try:
             data = json.loads(script)
@@ -146,6 +164,8 @@ def inspect_page(page, title):
                 types = [types]
             if 'JobPosting' not in types or original_key('', node.get('title')) != original_key('', title):
                 continue
+            if re.search(r'talent (?:pool|network|community)|general application|active pooling|future opportunities|banco de talento', str(node.get('title', '')), re.I):
+                return {'status': 'unknown', 'application_status': 'talent_pool', 'reason': 'Banco de talento, no vacante concreta'}, None
             if not isinstance(node.get('description'), str) or not node['description'].strip():
                 continue
             valid = node.get('validThrough')
@@ -156,7 +176,12 @@ def inspect_page(page, title):
                         return {'status': 'closed', 'reason': 'Fecha de cierre vencida en JobPosting'}, None
                 except ValueError:
                     pass
-            return {'status': 'accessible', 'reason': 'Página accesible y JobPosting del mismo puesto; formulario no comprobado'}, node
+            apply = bool(re.search(r'<form\b|\bapply (?:now|for this (?:job|position))\b|\bsubmit (?:your )?application\b', visible, re.I))
+            return {'status': 'accessible', 'identity': 'same_posting', 'application_status': 'accepting' if apply else 'unconfirmed', 'date_posted': node.get('datePosted'), 'reason': 'JobPosting del mismo puesto; ' + ('muestra acceso de postulación, sin enviar el formulario' if apply else 'sin evidencia de que acepte solicitudes')}, node
+    if re.search(r'talent (?:pool|network|community)|general application|active pooling|banco de talento', text):
+        return {'status': 'unknown', 'application_status': 'talent_pool', 'reason': 'Destino de talento general; no confirma la vacante original'}, None
+    if re.search(r'<(?:h1|title)\b', visible, re.I):
+        return {'status': 'unknown', 'application_status': 'different_or_general', 'reason': 'Destino general o puesto diferente; identidad de la vacante no confirmada'}, None
     return {'status': 'unknown', 'reason': 'Página accesible, sin JobPosting identificable del puesto; no basta un HTTP 200'}, None
 
 
@@ -195,7 +220,16 @@ def verify(job, offline=False, depth=0):
             encoding = response.headers.get_content_charset() or 'utf8'
             decoded = page.decode(encoding, 'replace')
             result, posting = inspect_page(decoded, job.get('puesto') or '')
+            organization = posting.get('hiringOrganization', {}) if posting else {}
+            actual_company = organization.get('name') if isinstance(organization, dict) else ''
+            if actual_company and job.get('empresa'):
+                company_key = lambda value: re.sub(r'[^a-z0-9]', '', str(value).casefold())
+                expected, actual = company_key(job['empresa']), company_key(actual_company)
+                if expected and actual and expected not in actual and actual not in expected:
+                    result, posting = {'status':'unknown', 'application_status':'different_or_general', 'reason':'El puesto tiene el mismo título, pero la empresa no coincide'}, None
             final_url = response.geturl()
+            if result['status'] == 'closed' and not ats_url(final_url):
+                return dict(status='unknown', application_status='source_closed', reason='La fuente indica cierre; el original del empleador todavía no está confirmado', checked_at=checked, url=final_url, network_requests=requests), None
             if result['reason'] == 'El sitio requiere comprobación interactiva':
                 note_denial(host, 'comprobación interactiva')
             else:
@@ -207,10 +241,21 @@ def verify(job, offline=False, depth=0):
                 if found:
                     return dict(found, network_requests=requests), original_posting
                 return dict(status='unknown', reason='Solo se pudo leer la copia del agregador; enlace original del empleador no comprobable', checked_at=checked, url=final_url, network_requests=requests), None
-            return dict(result, checked_at=checked, url=final_url, network_requests=requests), posting
+            return dict(result, checked_at=checked, url=final_url, source_url=url, redirected=clean_url(final_url)!=clean_url(url), network_requests=requests), posting
     except urllib.error.HTTPError as error:
         if error.code in (403, 429):
             note_denial(host, 'HTTP ' + str(error.code), immediate=error.code == 429)
-        return dict(status='closed' if error.code in (404, 410) else 'unknown', reason='HTTP ' + str(error.code), checked_at=checked, network_requests=requests), None
+        original = ats_url(url)
+        return dict(status='closed' if original and error.code in (404, 410) else 'unknown', application_status='closed' if original and error.code in (404, 410) else 'unconfirmed', url=url, reason='HTTP ' + str(error.code) + ('' if original else ' en intermediario; cierre del empleador sin confirmar'), checked_at=checked, network_requests=requests), None
     except Exception:
         return dict(status='unknown', reason='No se pudo comprobar el anuncio; no se recomienda automáticamente', checked_at=checked, network_requests=requests), None
+
+
+def clean_url(url):
+    """Quita seguimiento conocido, conservando parámetros de identidad y acceso."""
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        query = [(key, value) for key, value in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True) if not key.lower().startswith('utm_') ]
+        return urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urllib.parse.urlencode(query), parsed.fragment))
+    except (TypeError, ValueError):
+        return ''

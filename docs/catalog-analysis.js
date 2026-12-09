@@ -1,5 +1,5 @@
 'use strict';
-const catalogCategories={listas:'Listas para decidir',compatibles:'Pasan reglas preliminares',datos:'Información por confirmar',manuales:'Revisión manual guardada',excluidas:'Descartadas con motivo',cerradas:'Original cerrado',proceso:'En seguimiento'};
+const catalogCategories={listas:'Listas para decidir',compatibles:'Pasan reglas preliminares',datos:'Información por confirmar',manuales:'Revisión manual guardada',excluidas:'Descartadas con motivo',cerradas:'Original cerrado',talento:'Bancos de talento',proceso:'En seguimiento'};
 let catalogAnalysisCache=null;
 const catalogDefaults=new Set();
 function scrollVacancySection(id,focus=false){
@@ -21,6 +21,8 @@ function catalogAssessment(job){
   const raw=intelligenceJob(job);
   const current=raw.perfiles?.[S.pid];
   if(EN_PROCESO.includes(job.etapa))return {category:'proceso',reason:'Se conserva tu etapa y seguimiento guardados.'};
+  if(raw.tipo_oportunidad==='talent_pool'||raw.revision?.application_status==='talent_pool')return {category:'talento',reason:'Banco de talento u oportunidad permanente; no confirma una vacante concreta disponible.'};
+  if(RadarEvidence.costs(raw).status==='blocked')return {category:'excluidas',reason:'No cumple cero gastos adelantados: '+RadarEvidence.costs(raw).evidence};
   if(raw.revision?.status==='closed')return {category:'cerradas',reason:raw.revision.reason||'El anuncio original indica que está cerrado.'};
   if(job.estado==='excluida'||['rechazada','descartada'].includes(job.etapa))return {category:'excluidas',reason:job.motivoEstado||'Decisión de descarte guardada en este perfil.'};
   if((current?.estado||job.auto)==='excluida')return {category:'excluidas',reason:current?.motivo||job.motivoEstado||'Incompatibilidad explícita con las reglas del perfil.'};
@@ -37,10 +39,10 @@ function catalogAssessment(job){
   return {category:'datos',reason,score:match?.score,coverage:match?.coverage};
 }
 function catalogRows(){
-  const state=intelligenceState(),resume=intelligenceCv();
-  if(catalogAnalysisCache&&catalogAnalysisCache.jobs===S.jobs&&catalogAnalysisCache.pid===S.pid&&catalogAnalysisCache.country===state.country&&catalogAnalysisCache.years===state.years&&catalogAnalysisCache.resume===resume?.contenido&&catalogAnalysisCache.minimum===P().pagoMin)return catalogAnalysisCache.rows;
+  const state=intelligenceState(),resume=intelligenceCv(),minute=Math.floor(Date.now()/60000);
+  if(catalogAnalysisCache&&catalogAnalysisCache.minute===minute&&catalogAnalysisCache.source===S.data&&catalogAnalysisCache.jobs===S.jobs&&catalogAnalysisCache.pid===S.pid&&catalogAnalysisCache.country===state.country&&catalogAnalysisCache.years===state.years&&catalogAnalysisCache.resume===resume?.contenido&&catalogAnalysisCache.minimum===P().pagoMin)return catalogAnalysisCache.rows;
   const rows=S.jobs.map(job=>({job,assessment:catalogAssessment(job)}));
-  catalogAnalysisCache={jobs:S.jobs,pid:S.pid,country:state.country,years:state.years,resume:resume?.contenido,minimum:P().pagoMin,rows};return rows;
+  catalogAnalysisCache={jobs:S.jobs,minute,source:S.data,pid:S.pid,country:state.country,years:state.years,resume:resume?.contenido,minimum:P().pagoMin,rows};return rows;
 }
 function catalogActivateDefault(){
   if(!S.data?.reanalisis||catalogDefaults.has(S.pid)||!intelligenceCv()?.contenido)return;
@@ -54,6 +56,8 @@ function vCatalogAnalysis(){
 }
 function catalogMissing(job){
   const raw=intelligenceJob(job),items=(raw.perfiles?.[S.pid]?.filtro||job.filtro||[]).filter(rule=>rule.resultado==='no se sabe').map(rule=>({name:rule.regla,detail:rule.detalle||'Dato no publicado'}));
+  if(RadarEvidence.costs(raw).status==='unknown')items.push({name:'Cero gastos adelantados',detail:RadarEvidence.costs(raw).evidence});
+  if(!['accepting','listed'].includes(raw.revision?.application_status))items.push({name:'Aceptación de solicitudes',detail:raw.revision?.reason||'No hay evidencia de que acepte postulaciones para el mismo puesto.'});
   if(!shortlistVerification(job).recent)items.push({name:'Vigencia del original',detail:raw.revision?.reason||'No hay comprobación automática reciente del original.'});
   if(job.yaNo)items.push({name:'Presencia en la fuente',detail:'No figuraba en una búsqueda anterior. Esto no confirma que el original esté cerrado; se conserva hasta comprobarlo.'});
   if(raw.revision?.location_source!=='original')items.push({name:'País en el original',detail:'La ubicación de la bolsa no confirma por sí sola la elegibilidad en el anuncio original.'});
@@ -69,11 +73,11 @@ function vCatalogMissingSummary(job){
 }
 function vCatalogResult(job){
   const assessment=catalogAssessment(job),missing=['datos','compatibles','manuales'].includes(assessment.category)?catalogMissing(job):[];
-  return '<section class="note" aria-label="Resultado del análisis"><strong>'+catalogCategories[assessment.category]+'</strong><p class="small">'+esc(assessment.reason)+(assessment.score!=null?' · Matching orientativo: '+assessment.score+'%.':'')+'</p>'+(missing.length?'<strong class="small">Datos que siguen sin confirmar</strong><ul class="small">'+missing.map(item=>'<li><strong>'+esc(item.name)+':</strong> '+esc(item.detail)+'</li>').join('')+'</ul>':'')+(['datos','compatibles'].includes(assessment.category)?'<button class="btn" type="button" data-catalog-verify="'+esc(job.id)+'">Marcar como verificada por mí</button>':'')+(job.revisionManual?'<p class="small">Guardaste una decisión manual sobre estos datos pendientes. No se ha convertido en comprobación automática.</p>':'')+'</section>';
+  return '<section class="note" aria-label="Resultado del análisis"><strong>'+catalogCategories[assessment.category]+'</strong><p class="small">'+esc(assessment.reason)+(assessment.score!=null?' · Matching orientativo: '+assessment.score+'%.':'')+'</p>'+(missing.length?'<strong class="small">Datos que siguen sin confirmar</strong><ul class="small">'+missing.map(item=>'<li><strong>'+esc(item.name)+':</strong> '+esc(item.detail)+'</li>').join('')+'</ul>':'')+(['datos','compatibles'].includes(assessment.category)&&!['talent_pool','different_or_general'].includes(intelligenceJob(job).revision?.application_status)?'<button class="btn" type="button" data-catalog-verify="'+esc(job.id)+'">Marcar como verificada por mí</button>':'')+(job.revisionManual?'<p class="small">Guardaste una decisión manual sobre estos datos pendientes. No se ha convertido en comprobación automática.</p>':'')+'</section>';
 }
 function catalogConfirmManual(jobId){
   const pid=S.pid,job=S.jobs.find(item=>item.id===jobId);
-  if(!job||!['datos','compatibles'].includes(catalogAssessment(job).category))throw new Error('Esta oferta no admite esta acción: revisa su clasificación actual.');
+  if(!job||['talent_pool','different_or_general'].includes(intelligenceJob(job).revision?.application_status)||!['datos','compatibles'].includes(catalogAssessment(job).category))throw new Error('Esta oferta no admite esta acción: revisa su clasificación actual.');
   const missing=catalogMissing(job);
   confirmar('Decidir con información pendiente','Siguen sin confirmar: '+missing.map(item=>item.name).join(', ')+'. Al continuar guardas tu decisión de aceptar esas incertidumbres para este perfil. El anuncio no se marcará como comprobado automáticamente ni se enviará una postulación.','Marcar como verificada por mí',()=>{
     const current=S.jobs.find(item=>item.id===jobId);

@@ -150,6 +150,7 @@ details summary{cursor:pointer; font-weight:700}
 <link rel="stylesheet" href="radar-2.css">
 <script src="intelligence.js"></script>
 <script src="intelligence-ui.js"></script>
+<script src="job-evidence.js"></script>
 <script src="shortlist.js"></script>
 <script src="cv-adaptation.js"></script>
 <script src="catalog-analysis.js"></script>
@@ -640,18 +641,18 @@ function valorCampo(j,k){
 }
 function fichaTexto(j){ return CAMPOS.map((c,i)=>(String(i+1).padStart(2,'0'))+'. '+c[1]+': '+(valorCampo(j,c[0])||'No indicado')).join('\n'); }
 function vJob(j){
-  const url=safeUrl(j.url);
-  const fic=CAMPOS.map((c,i)=>{ let v=valorCampo(j,c[0]); if(c[0]==='url'&&url) v='<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(j.url)+'</a>'; else v=esc(v||'No indicado'); return '<dt><span>'+String(i+1).padStart(2,'0')+'</span>'+esc(c[1])+'</dt><dd>'+v+'</dd>'; }).join('');
+  const destination=RadarEvidence.destination(intelligenceJob(j),j.url),url=safeUrl(destination.url);
+  const fic=CAMPOS.map((c,i)=>{ let v=valorCampo(j,c[0]); if(c[0]==='url'&&url) v='<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(url)+'</a>'; else v=esc(v||'No indicado'); return '<dt><span>'+String(i+1).padStart(2,'0')+'</span>'+esc(c[1])+'</dt><dd>'+v+'</dd>'; }).join('');
   return '<article class="card pad stack" id="vacancy-detail" tabindex="-1" aria-label="Ficha de la vacante">'+
   '<div class="row"><span class="pill '+pillClase(j)+'">'+esc(etiquetaEstado(j))+'</span>'+(j.yaNo?'<span class="tag">NO FIGURA EN LA ÚLTIMA BÚSQUEDA GUARDADA</span>':'')+(j.prioridad?'<span class="tag">PRIORIDAD '+esc(j.prioridad)+'</span>':'')+(j.origen?'<span class="tag">· '+esc(j.origen)+'</span>':'')+'</div>'+
   '<div><h2 style="font-size:24px">'+esc(j.puesto||'(sin título)')+'</h2><div class="muted">'+esc(j.empresa||'')+(j.pago?' · '+esc(j.pago):'')+'</div></div>'+vRadarDates(j)+
-  '<div class="row">'+(url?'<a class="btn primary" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Abrir vacante original ↗</a>':'<span class="muted small">Sin enlace guardado</span>')+'<button class="btn" type="button" data-act="copiarFicha" data-id="'+esc(j.id)+'">Copiar 20 campos</button><button class="btn" type="button" data-act="irPostular" data-id="'+esc(j.id)+'">Preparar postulación</button></div>'+
+  '<div class="row">'+(url?'<a class="btn primary" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(destination.label)+'</a>':'<span class="muted small">Sin enlace guardado</span>')+'<button class="btn" type="button" data-act="copiarFicha" data-id="'+esc(j.id)+'">Copiar 20 campos</button><button class="btn" type="button" data-act="irPostular" data-id="'+esc(j.id)+'">Preparar postulación</button></div>'+
   '<div class="grid2"><label class="f" for="estado-'+esc(j.id)+'">Estado'+sel('estado-'+j.id,Object.entries(ESTADOS),j.estado,'data-change="estado" data-id="'+esc(j.id)+'"')+'</label><label class="f" for="etapa-'+esc(j.id)+'">Mi seguimiento'+sel('etapa-'+j.id,ETAPAS,j.etapa||'por_revisar','data-change="etapa" data-id="'+esc(j.id)+'"')+'</label></div>'+
   (shortlistAssessment(j).ready?'<div class="note">'+esc(shortlistVerification(j).detail)+' Tú decides si quieres postularte; el formulario se abre al continuar. No se envía nada automáticamente.</div>':j.estado!=='verificada'?'<div class="note">Esta oferta no está en la bandeja preseleccionada: faltan comprobaciones. Se conserva como archivo, no como tarea pendiente obligatoria.</div>':'')+
   (j.descripcionCompleta===false?'<div class="note">La búsqueda no confirmó que el texto guardado esté completo. Se mantiene para revisar; abre el anuncio original y confirma todos los requisitos antes de considerarla.</div>':'')+
   (j.descripcionTruncada?'<div class="note">El texto guardado se acortó. Abre el anuncio original para consultar las partes que no aparecen aquí.</div>':'')+
   '<label class="f" for="notas-'+esc(j.id)+'">Notas<textarea id="notas-'+esc(j.id)+'" data-bind="notas:'+esc(j.id)+'" placeholder="Qué falta confirmar, con quién hablaste, fechas…">'+esc(dv('notas:'+j.id,j.notas||''))+'</textarea></label><div class="row"><button class="btn small" type="button" data-act="guardarNotas" data-id="'+esc(j.id)+'">Guardar notas</button></div>'+
-  vCatalogResult(j)+vIntelligenceDetails(j)+'<dl class="ficha">'+fic+'</dl>'+
+  vCatalogResult(j)+vJobEvidence(j)+vIntelligenceDetails(j)+'<dl class="ficha">'+fic+'</dl>'+
   (Array.isArray(intelligenceJob(j).filtro)&&intelligenceJob(j).filtro.length?'<details open><summary>Cómo cumple las reglas de '+esc(nombreP())+'</summary><div style="margin-top:8px">'+vFiltro(intelligenceJob(j).filtro)+'</div></details>':'')+
   (j.descripcion?'<details><summary>Texto completo del anuncio</summary><div class="out" style="margin-top:8px; max-height:420px; overflow:auto">'+esc(j.descripcion)+'</div></details>':'')+
   '<div class="row"><button class="btn small" type="button" data-act="reanalizar" data-id="'+esc(j.id)+'"'+(j.descripcion?'':' disabled title="Primero pega el texto del anuncio con Agregar vacante"')+'>Volver a analizar con IA</button><button class="btn small danger" type="button" data-act="borrarJob" data-id="'+esc(j.id)+'">Eliminar vacante</button></div>'+live('re:'+j.id)+
@@ -725,7 +726,7 @@ function vPostular(){
   (p.carta?'<textarea id="carta-txt" data-bind="carta:'+esc(j.id)+'" style="min-height:260px">'+esc(dv('carta:'+j.id,p.carta))+'</textarea><div class="row"><button class="btn small" type="button" data-act="guardarCarta">Guardar cambios</button></div>':'')+'</section>'+
   '<section class="card pad stack step"><div class="num">PASO 3</div><h3>Preguntas del formulario</h3><label class="f" for="preg">Pega las preguntas que te hace el formulario<textarea id="preg" data-bind="preg:'+esc(j.id)+'" placeholder="Ej. Why are you interested in this role? What are your salary expectations?">'+esc(dv('preg:'+j.id,p.preguntas||''))+'</textarea></label><div class="row">'+busyBtn('resp','Redactar respuestas','responder')+(p.respuestas?'<button class="btn" type="button" data-act="copiarPk" data-k="respuestas">Copiar</button>':'')+'</div>'+live('resp')+(p.respuestas?'<div class="out">'+esc(p.respuestas)+'</div>':'')+'</section>'+
   '<section class="card pad stack step"><div class="num">PASO 4</div><h3>Antes de enviar</h3>'+check.map(c=>'<label class="check" for="ck-'+c[0]+'"><input type="checkbox" id="ck-'+c[0]+'" data-change="check" data-k="'+c[0]+'" '+(ck[c[0]]?'checked':'')+'> <span>'+esc(c[1])+'</span></label>').join('')+
-  '<div class="row"><button class="btn primary" type="button" data-act="marcarPostulada">'+(EN_PROCESO.includes(j.etapa)?'Ya postulada el '+esc(fmtFecha(j.fechaPostulacion)||'—'):'Marcar como postulada')+'</button>'+(safeUrl(j.url)?'<a class="btn" href="'+esc(safeUrl(j.url))+'" target="_blank" rel="noopener noreferrer">Ir al formulario ↗</a>':'')+'</div></section>'+
+  '<div class="row"><button class="btn primary" type="button" data-act="marcarPostulada">'+(EN_PROCESO.includes(j.etapa)?'Ya postulada el '+esc(fmtFecha(j.fechaPostulacion)||'—'):'Marcar como postulada')+'</button>'+(RadarEvidence.destination(intelligenceJob(j),j.url).url?'<a class="btn" href="'+esc(RadarEvidence.destination(intelligenceJob(j),j.url).url)+'" target="_blank" rel="noopener noreferrer">'+esc(RadarEvidence.destination(intelligenceJob(j),j.url).label)+'</a>':'')+'</div></section>'+
   '</div>';
 }
 

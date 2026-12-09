@@ -24,7 +24,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from itertools import zip_longest
 from intelligence import SEARCHES, analyze, geography
-from verification import ats_url, clear_originals, has_original, verify
+from verification import ats_url, clean_url, clear_originals, has_original, verify
+from equipment import equipment_policy
 from extra_sources import SourceBatch, build_sources, register
 from community import COMMUNITY_SEARCHES, candidate as community_candidate, original_evidence, public_feed
 
@@ -687,6 +688,10 @@ def evaluar(v, perfil, comunes):
             dudas.append("confirmar país, territorio y autorización en formulario original")
 
     # pago
+    restrictions = v.get('restricciones_mercor') or {}
+    if restrictions.get('eligibleLocation') or restrictions.get('ineligibleLocation'):
+        filtro.append(regla('Restricciones adicionales de Mercor', 'no se sabe', 'El portal publica condiciones adicionales por país: ' + ', '.join(restrictions.get('eligibleLocation') or restrictions.get('ineligibleLocation')) + '; confirmar su alcance en la postulación'))
+        dudas.append('condiciones de país adicionales de Mercor')
     pmin, pmax = v.get("pago_min_hora"), v.get("pago_max_hora")
     minimo = perfil.get("pago_min_hora") or 0
     if pmax:
@@ -749,10 +754,19 @@ def evaluar(v, perfil, comunes):
         duras.append("pide " + malos[0])
 
     # señales de estafa y empresas excluidas
-    estafa = contiene(texto, comunes["pago_ilegal"])
+    # Una frase negada como "no training fee" no constituye un cobro.
+    estafa = [term for term in contiene(texto, comunes["pago_ilegal"]) if not re.search(r'(?:fee|cost)', term) and not re.search(r'(?:no|never|without)\s+(?:any\s+)?' + re.escape(norm(term)), texto)]
     if estafa:
         filtro.append(regla("Sin pagos ni estafas", "no cumple", "Menciona: " + estafa[0]))
         duras.append("posible estafa")
+    costs = equipment_policy(v.get('descripcion_txt'))
+    if costs['status'] == 'blocked':
+        filtro.append(regla('Cero gastos adelantados', 'no cumple', costs['evidence']))
+        duras.append('costos del candidato o reembolso posterior')
+    else:
+        filtro.append(regla('Cero gastos adelantados', 'cumple' if costs['status'] == 'confirmed' else 'no se sabe', costs['evidence']))
+        # El pase laboral es preliminar. El dato sigue como "no se sabe" y
+        # bloquea preselección y avisos hasta tener evidencia de costo cero.
     emp = contiene(norm(v.get("empresa")), perfil.get("excluir_empresas", []))
     if emp:
         duras.append("empresa excluida")
@@ -803,7 +817,7 @@ def preparar_candidatos(lotes, informe, dias_max):
                 continue
             fuente = vacante['fuente']
             fecha = a_fecha(vacante.get('publicada'))
-            if fecha and (AHORA - fecha).days > dias_max:
+            if fecha and (AHORA - fecha).days > dias_max and not vacante.get('activa_en_original'):
                 informe[fuente]['omitidas_antiguas'] += 1
                 continue
             informe[fuente]['recientes'] += 1
@@ -834,7 +848,7 @@ def planificar_revision(crudas, perfiles, comunes, dias_max):
         if not v.get('puesto') or not v.get('url'):
             continue
         fecha = a_fecha(v.get('publicada'))
-        if fecha and (AHORA - fecha).days > dias_max:
+        if fecha and (AHORA - fecha).days > dias_max and not v.get('activa_en_original'):
             continue
         v['descripcion_txt'] = limpiar_html(v.get('descripcion'))
         if 'descripcion_completa' not in v:
@@ -849,7 +863,7 @@ def planificar_revision(crudas, perfiles, comunes, dias_max):
         if (v.get('pago_max_hora') or 0) > 300:
             v['pago_min_hora'], v['pago_max_hora'], v['pago_origen'] = None, None, None
         evals = {pid: evaluar(v, p, comunes) for pid, p in perfiles.items()
-                 if not fecha or (AHORA - fecha).days <= p.get('dias_maximos', dias_max)}
+                 if v.get('activa_en_original') or not fecha or (AHORA - fecha).days <= p.get('dias_maximos', dias_max)}
         if evals:
             plan.append((v, fecha, evals))
 
@@ -860,6 +874,31 @@ def planificar_revision(crudas, perfiles, comunes, dias_max):
         return (not has_original(v), best[0], not ats_url(v['url']), best[1])
 
     return sorted(plan, key=priority)
+
+
+def aplicar_original(v, posting, revision):
+    v['descripcion_txt'] = limpiar_html(posting['description'])
+    v['descripcion_completa'] = len(v['descripcion_txt'].split()) >= 80
+    original_evidence(v, posting, revision)
+    employment = posting.get('employmentType') or ''
+    v['tipo'] = ', '.join(str(value) for value in employment) if isinstance(employment, list) else str(employment)
+    locations = posting.get('applicantLocationRequirements') or []
+    if isinstance(locations, dict):
+        locations = [locations]
+    names = [item.get('name') for item in locations if isinstance(item, dict) and item.get('name')]
+    v['ubicacion'] = ', '.join(names)
+    salary = posting.get('baseSalary') or {}
+    v['pago_min_hora'], v['pago_max_hora'], v['pago_texto'] = None, None, ''
+    if isinstance(salary, dict) and norm(salary.get('currency')) == 'usd':
+        value = salary.get('value') or {}
+        if isinstance(value, dict) and value.get('unitText'):
+            period = value['unitText']
+            lower, upper = value.get('minValue', value.get('value')), value.get('maxValue', value.get('value'))
+            v['pago_min_hora'], v['pago_max_hora'] = _a_hora(lower, period), _a_hora(upper, period)
+            v['pago_texto'] = 'USD %s–%s (%s)' % (lower, upper, period)
+    if not v['pago_texto'] and re.search(r'\busd\b|us\$', v['descripcion_txt'], re.I):
+        v['pago_min_hora'], v['pago_max_hora'] = pago_desde_texto(v['descripcion_txt'], exigir_contexto=True)
+        v['pago_texto'] = 'USD %s–%s/hour' % (v['pago_min_hora'], v['pago_max_hora']) if v['pago_min_hora'] else ''
 
 
 def main(fuentes_seleccionadas=None):
@@ -940,11 +979,20 @@ def main(fuentes_seleccionadas=None):
         revision = {"status": "unknown", "reason": "Fuera del presupuesto de comprobación de esta búsqueda"}
         es_pro = any(item['estado'] != 'excluida' for item in evals.values())
         original_api = has_original(v)
+        is_pool = v.get('tipo_oportunidad') == 'talent_pool'
         revisar_pro = es_pro and (original_api or comprobaciones < int(os.environ.get('RADAR_MAX_COMPROBACIONES', '80')) and time.monotonic() < limite_comprobacion)
         revisar_comunidad = not es_pro and (original_api or comprobaciones_comunidad < int(os.environ.get('RADAR_MAX_COMUNIDAD', '20'))) and community_candidate(v, comunes)
         if not es_pro and not community_candidate(v, comunes):
             revision['reason'] = 'Excluida por reglas; no requiere comprobación adicional'
-        if revisar_pro or revisar_comunidad:
+        if is_pool:
+            revision.update(application_status="talent_pool", reason="Banco de talento u oportunidad permanente; no se presenta como vacante concreta")
+        prior = v.get('revision_previa')
+        if prior:
+            revision.update(prior, checked_at=AHORA.isoformat(), network_requests=0)
+            if prior.get('status') == 'closed':
+                for evaluation in evals.values():
+                    evaluation.update(estado='excluida', prioridad=4, motivo=prior['reason'])
+        if (revisar_pro or revisar_comunidad) and not is_pool and not prior:
             inicio_comprobacion = time.monotonic()
             revision, posting = verify(v, offline=bool(FIXTURES))
             if revisar_pro and not original_api and revision.get('network_requests', 1):
@@ -953,28 +1001,7 @@ def main(fuentes_seleccionadas=None):
                 comprobaciones_comunidad += 1
                 limite_comprobacion += time.monotonic() - inicio_comprobacion
             if posting and posting.get('description'):
-                v['descripcion_txt'] = limpiar_html(posting['description'])
-                v['descripcion_completa'] = len(v['descripcion_txt'].split()) >= 80
-                original_evidence(v, posting, revision)
-                employment = posting.get('employmentType') or ''
-                v['tipo'] = ', '.join(str(value) for value in employment) if isinstance(employment, list) else str(employment)
-                locations = posting.get('applicantLocationRequirements') or []
-                if isinstance(locations, dict):
-                    locations = [locations]
-                names = [item.get('name') for item in locations if isinstance(item, dict) and item.get('name')]
-                v['ubicacion'] = ', '.join(names)
-                salary = posting.get('baseSalary') or {}
-                v['pago_min_hora'], v['pago_max_hora'], v['pago_texto'] = None, None, ''
-                if isinstance(salary, dict) and norm(salary.get('currency')) == 'usd':
-                    value = salary.get('value') or {}
-                    if isinstance(value, dict) and value.get('unitText'):
-                        period = value['unitText']
-                        lower, upper = value.get('minValue', value.get('value')), value.get('maxValue', value.get('value'))
-                        v['pago_min_hora'], v['pago_max_hora'] = _a_hora(lower, period), _a_hora(upper, period)
-                        v['pago_texto'] = 'USD %s–%s (%s)' % (lower, upper, period)
-                if not v['pago_texto'] and re.search(r'\busd\b|us\$', v['descripcion_txt'], re.I):
-                    v['pago_min_hora'], v['pago_max_hora'] = pago_desde_texto(v['descripcion_txt'], exigir_contexto=True)
-                    v['pago_texto'] = 'USD %s–%s/hour' % (v['pago_min_hora'], v['pago_max_hora']) if v['pago_min_hora'] else ''
+                aplicar_original(v, posting, revision)
                 evals = {pid: evaluar(v, perfiles[pid], comunes) for pid in evals}
             if revision['status'] == 'closed':
                 for evaluation in evals.values():
@@ -984,11 +1011,13 @@ def main(fuentes_seleccionadas=None):
         primera = previo.get("vista_primera_vez") or AHORA.isoformat()
         registro = {
             "intelligence": analyze(v),
+            "tipo_oportunidad": v.get("tipo_oportunidad", "vacante"),
+            "restricciones_mercor": v.get("restricciones_mercor"),
             "revision": revision,
             "id": vid,
             "fuente": v["fuente"],
             "fuentes_detectadas": v.get('fuentes_detectadas') or [v['fuente']],
-            "url": v['url'] if v['fuente'] == 'Himalayas' else revision.get('url', v['url']) if revision['status'] == 'accessible' else v['url'],
+            "url": clean_url(revision.get('url', v['url'])) if revision['status'] == 'accessible' else v['url'],
             "url_original": revision.get('url') if revision['status'] == 'accessible' else None,
             "url_fuente": v['url'],
             "puesto": v["puesto"].strip(),
@@ -1000,6 +1029,10 @@ def main(fuentes_seleccionadas=None):
             "pago_origen": v.get("pago_origen"),
             "tipo": v.get("tipo") or "",
             "publicada": fecha.isoformat() if fecha else None,
+            "publicada_fuente": fecha.isoformat() if fecha else None,
+            "publicada_original": revision.get('date_posted'),
+            "costos": equipment_policy(v['descripcion_txt']),
+            "descubrimiento": {"status": "listed", "source": v['fuente'], "url": v['url'], "observed_at": AHORA.isoformat()},
             "vista_primera_vez": primera,
             "vista_ultima_vez": AHORA.isoformat(),
             "descripcion": v["descripcion_txt"][:5000],
@@ -1014,7 +1047,7 @@ def main(fuentes_seleccionadas=None):
         for pid, evaluacion in evals.items():
             estado_fuente['perfiles'][pid][evaluacion['estado']] += 1
         for pid, e in evals.items():
-            if e["estado"] == "cumple" and revision['status'] == 'accessible' and vid not in anterior:
+            if e["estado"] == "cumple" and registro['costos']['status'] == 'confirmed' and revision['status'] == 'accessible' and revision.get('application_status') in ('accepting', 'listed') and vid not in anterior:
                 nuevas[pid].append(registro)
 
     # conservar las vistas en los últimos días aunque ya no salgan hoy
@@ -1045,8 +1078,11 @@ def main(fuentes_seleccionadas=None):
             resultado[vid] = v
 
     lista = sorted(resultado.values(), key=lambda x: (min((e["prioridad"] for e in x["perfiles"].values()), default=9), -(x.get("pago_max_hora") or 0), x.get("publicada") or ""), reverse=False)
+    with open(os.path.join(RAIZ, "config", "fuentes-candidatas.json"), encoding="utf8") as candidates_file:
+        candidates = json.load(candidates_file)["fuentes"]
     salida = {
         "schema_version": 2,
+        "fuentes_candidatas": candidates,
         "actualizado": AHORA.isoformat(),
         "fuentes": informe,
         "aviso": "Fuentes públicas: " + ', '.join(fuentes) + '. Cada vacante enlaza a su publicación original y conserva su procedencia.',

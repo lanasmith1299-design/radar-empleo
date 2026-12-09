@@ -1,11 +1,11 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const origin=process.argv[2]||'http://127.0.0.1:8768';
+const origin=process.argv[2]||'http://127.0.0.1:8769';
 const now=new Date().toISOString();
 const rule=(name,result,detail)=>({regla:name,resultado:result,detalle:detail});
-const make=(id,changes={})=>({id,puesto:'Billing Specialist '+id,empresa:'Synthetic Company',ubicacion:'Dominican Republic',descripcion:'Excel billing English Spanish. No experience required.',descripcion_completa:true,pago_texto:'USD 20/hour',pago_min_hora:20,pago_max_hora:20,vista_primera_vez:now,revision:{status:'accessible',checked_at:now,location_source:'original',remote_source:'original'},perfiles:Object.fromEntries(['luz','cristian'].map(pid=>[pid,{estado:'cumple',filtro:[rule('Sin llamadas','cumple','Email and tickets')]}])),...changes});
+const make=(id,changes={})=>({id,puesto:'Billing Specialist '+id,empresa:'Synthetic Company',ubicacion:'Dominican Republic',descripcion:'Excel billing English Spanish. No experience required.',descripcion_completa:true,pago_texto:'USD 20/hour',pago_min_hora:20,pago_max_hora:20,vista_primera_vez:now,costos:{status:'confirmed',evidence:'No upfront costs'},revision:{status:'accessible',application_status:'listed',identity:'same_posting',checked_at:now,location_source:'original',remote_source:'original'},perfiles:Object.fromEntries(['luz','cristian'].map(pid=>[pid,{estado:'cumple',filtro:[rule('Sin llamadas','cumple','Email and tickets')]}])),...changes});
 const data={actualizado:now,fuentes:{},reanalisis:{fecha:now},vacantes:[
-  make('ready'),make('compatible',{revision:{status:'unknown',reason:'Original pendiente'}}),
+  make('ready',{fuente:'Himalayas',url:'https://himalayas.app/jobs/synthetic-ready',url_fuente:'https://himalayas.app/jobs/synthetic-ready',url_original:'https://work.mercor.com/jobs/list_synthetic/billing',publicada_fuente:'2026-12-08',publicada_original:'2026-12-05'}),make('compatible',{revision:{status:'unknown',reason:'Original pendiente'}}),
   make('missing',{ubicacion:'LATAM',revision:{status:'unknown'},perfiles:Object.fromEntries(['luz','cristian'].map(pid=>[pid,{estado:'revisar',motivo:'Falta país y salario',filtro:[rule('Acepta RD','no se sabe','País por confirmar'),rule('Pago','no se sabe','Pago no publicado')]}]))}),
   make('excluded',{perfiles:Object.fromEntries(['luz','cristian'].map(pid=>[pid,{estado:'excluida',motivo:'Llamadas obligatorias'}]))}),
   make('closed',{revision:{status:'closed',checked_at:now,reason:'Original cerrado'}}),make('tracking')
@@ -55,6 +55,14 @@ const data={actualizado:now,fuentes:{},reanalisis:{fecha:now},vacantes:[
     assert.equal(await overview.locator('[data-id="catalogo:datos"] .num').innerText(),'1');
     await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await overview.locator('[data-id="catalogo:listas"]').click();
+    await page.locator('[data-act="selJob"][data-id="ready"]').click();
+    const direct=page.getByRole('link',{name:'Abrir vacante original ↗',exact:true});
+    assert.equal(await direct.getAttribute('href'),'https://work.mercor.com/jobs/list_synthetic/billing');
+    const proof=page.getByRole('region',{name:'Procedencia y vigencia'});
+    assert.ok((await proof.innerText()).includes('Las fechas difieren'));
+    assert.equal(await proof.getByRole('link',{name:'Consultar publicación en la fuente de descubrimiento ↗'}).getAttribute('href'),'https://himalayas.app/jobs/synthetic-ready');
+    await page.screenshot({path:'test-results/mercor-evidence-mobile.png',fullPage:false});
     assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
     await context.close();console.log('Catalog browser: both profiles and imported CV counts, complete categories, missing fields, explicit manual confirmation, isolated decisions and mobile layout; no external requests. Synthetic data only.');
   }finally{await browser.close();}

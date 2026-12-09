@@ -1,18 +1,141 @@
 {
   "version": 1,
   "fuentes": [
-    {"nombre": "Arbeitnow", "tipo": "arbeitnow", "web": "https://www.arbeitnow.com", "fixture": "arbeitnow.json"},
-    {"nombre": "Jobspresso", "tipo": "jobspresso", "web": "https://jobspresso.co", "fixture": "jobspresso.xml"},
-    {"nombre": "SupportYourApp", "tipo": "workable", "tablero": "supportyourapp", "web": "https://apply.workable.com/supportyourapp/", "fixture": "workable-supportyourapp.json", "max_detalles": 8},
-    {"nombre": "Boldr", "tipo": "workable", "tablero": "boldr-1", "web": "https://apply.workable.com/boldr-1/", "fixture": "workable-boldr-1.json", "max_detalles": 8},
-    {"nombre": "Wing Assistant", "tipo": "lever", "tablero": "getwingapp", "web": "https://jobs.lever.co/getwingapp", "fixture": "lever-getwingapp.json"},
-    {"nombre": "5CA", "tipo": "greenhouse", "tablero": "5ca", "web": "https://jobs.5ca.com/jobs-at-5ca/", "fixture": "greenhouse-5ca.json"},
-    {"nombre": "Canonical", "tipo": "greenhouse", "tablero": "canonical", "web": "https://canonical.com/careers", "fixture": "greenhouse-canonical.json"},
-    {"nombre": "GitLab", "tipo": "greenhouse", "tablero": "gitlab", "web": "https://about.gitlab.com/jobs/", "fixture": "greenhouse-gitlab.json"},
-    {"nombre": "Customer.io", "tipo": "greenhouse", "tablero": "customerio", "web": "https://customer.io/careers", "fixture": "greenhouse-customerio.json"},
-    {"nombre": "WeTravel", "tipo": "ashby", "tablero": "wetravel", "web": "https://jobs.ashbyhq.com/wetravel", "fixture": "ashby-wetravel.json"},
-    {"nombre": "Pavago", "tipo": "workable", "tablero": "pavago", "web": "https://apply.workable.com/pavago/", "fixture": "workable-pavago.json", "max_detalles": 8},
-    {"nombre": "FreedUp", "tipo": "workable", "tablero": "freedup", "web": "https://www.freedup.life/careers", "fixture": "workable-freedup.json", "max_detalles": 8},
-    {"nombre": "HireHawk", "tipo": "workable", "tablero": "hirehawk", "web": "https://hirehawk.com/jobs/", "fixture": "workable-hirehawk.json", "max_detalles": 8}
+    {
+      "nombre": "Arbeitnow",
+      "tipo": "arbeitnow",
+      "web": "https://www.arbeitnow.com",
+      "fixture": "arbeitnow.json"
+    },
+    {
+      "nombre": "Jobspresso",
+      "tipo": "jobspresso",
+      "web": "https://jobspresso.co",
+      "fixture": "jobspresso.xml"
+    },
+    {
+      "nombre": "SupportYourApp",
+      "tipo": "workable",
+      "tablero": "supportyourapp",
+      "web": "https://apply.workable.com/supportyourapp/",
+      "fixture": "workable-supportyourapp.json",
+      "max_detalles": 8
+    },
+    {
+      "nombre": "Boldr",
+      "tipo": "workable",
+      "tablero": "boldr-1",
+      "web": "https://apply.workable.com/boldr-1/",
+      "fixture": "workable-boldr-1.json",
+      "max_detalles": 8
+    },
+    {
+      "nombre": "Wing Assistant",
+      "tipo": "lever",
+      "tablero": "getwingapp",
+      "web": "https://jobs.lever.co/getwingapp",
+      "fixture": "lever-getwingapp.json"
+    },
+    {
+      "nombre": "5CA",
+      "tipo": "greenhouse",
+      "tablero": "5ca",
+      "web": "https://jobs.5ca.com/jobs-at-5ca/",
+      "fixture": "greenhouse-5ca.json"
+    },
+    {
+      "nombre": "Canonical",
+      "tipo": "greenhouse",
+      "tablero": "canonical",
+      "web": "https://canonical.com/careers",
+      "fixture": "greenhouse-canonical.json"
+    },
+    {
+      "nombre": "GitLab",
+      "tipo": "greenhouse",
+      "tablero": "gitlab",
+      "web": "https://about.gitlab.com/jobs/",
+      "fixture": "greenhouse-gitlab.json"
+    },
+    {
+      "nombre": "Customer.io",
+      "tipo": "greenhouse",
+      "tablero": "customerio",
+      "web": "https://customer.io/careers",
+      "fixture": "greenhouse-customerio.json"
+    },
+    {
+      "nombre": "WeTravel",
+      "tipo": "ashby",
+      "tablero": "wetravel",
+      "web": "https://jobs.ashbyhq.com/wetravel",
+      "fixture": "ashby-wetravel.json"
+    },
+    {
+      "nombre": "Pavago",
+      "tipo": "workable",
+      "tablero": "pavago",
+      "web": "https://apply.workable.com/pavago/",
+      "fixture": "workable-pavago.json",
+      "max_detalles": 8
+    },
+    {
+      "nombre": "FreedUp",
+      "tipo": "workable",
+      "tablero": "freedup",
+      "web": "https://www.freedup.life/careers",
+      "fixture": "workable-freedup.json",
+      "max_detalles": 8
+    },
+    {
+      "nombre": "HireHawk",
+      "tipo": "workable",
+      "tablero": "hirehawk",
+      "web": "https://hirehawk.com/jobs/",
+      "fixture": "workable-hirehawk.json",
+      "max_detalles": 8
+    },
+    {
+      "nombre": "Globaltize — Torre",
+      "tipo": "torre_public",
+      "web": "https://torre.ai/careers/Globaltize",
+      "empresa": "Globaltize",
+      "fixture": "torre-globaltize.html"
+    },
+    {
+      "nombre": "Globaltize Careers",
+      "tipo": "public_portal",
+      "web": "https://globaltize.com/careers",
+      "empresa": "Globaltize",
+      "fixture": "portal-globaltize.html"
+    },
+    {
+      "nombre": "Omni Interactions",
+      "tipo": "public_portal",
+      "web": "https://omniinteractions.com/apply/",
+      "empresa": "Omni Interactions",
+      "fixture": "portal-omni.html"
+    },
+    {
+      "nombre": "Cyberbacker Careers",
+      "tipo": "public_portal",
+      "web": "https://cyberbackercareers.com/",
+      "empresa": "Cyberbacker",
+      "fixture": "portal-cyberbacker.html"
+    },
+    {
+      "nombre": "Cyberbacker — Torre",
+      "tipo": "torre_public",
+      "web": "https://torre.ai/careers/Cyberbacker2",
+      "empresa": "Cyberbacker",
+      "fixture": "torre-cyberbacker.html"
+    },
+    {
+      "nombre": "Mercor",
+      "tipo": "mercor",
+      "web": "https://work.mercor.com/explore",
+      "fixture": "mercor-explore.html",
+      "max_detalles": 6
+    }
   ]
 }

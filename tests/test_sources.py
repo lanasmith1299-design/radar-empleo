@@ -17,7 +17,7 @@ extra = importlib.import_module('extra_sources')
 verification = importlib.import_module('verification')
 CONFIG = Path(__file__).resolve().parents[1] / 'config' / 'fuentes.json'
 NOW = dt.datetime.now(dt.timezone.utc)
-BODY = 'No experience required. USD 20/hour. Fully remote from Dominican Republic. Work by email and tickets. ' + 'Maintain accurate records and check documents in Excel with attention to detail. ' * 12
+BODY = 'No upfront costs. No experience required. USD 20/hour. Fully remote from Dominican Republic. Work by email and tickets. ' + 'Maintain accurate records and check documents in Excel with attention to detail. ' * 12
 
 
 def fixtures():
@@ -25,7 +25,14 @@ def fixtures():
     config = json.loads(CONFIG.read_text(encoding='utf8'))
     for source in config['fuentes']:
         kind, board = source['tipo'], source.get('tablero')
-        if kind == 'arbeitnow':
+        if kind == 'mercor':
+            listing = {'listingId':'list_synthetic','title':'Billing Specialist','description':BODY,'status':'active','disableApplications':False,'workArrangement':'remote','location':'Dominican Republic','postedAt':NOW.isoformat(),'listingType':'standard'}
+            data = '<script id="__NEXT_DATA__" type="application/json">'+json.dumps({'props':{'pageProps':{'dehydratedState':{'queries':[{'state':{'data':{'listings':[listing]}}}]}}}})+'</script><script type="application/ld+json">'+json.dumps({'@type':'ItemList','itemListElement':[{'url':'https://work.mercor.com/jobs/list_synthetic/billing-specialist'}]})+'</script>'
+        elif kind == 'torre_public':
+            data = '<div class="tdl-job-preview-card__wrapper"><a href="https://torre.ai/post/synthetic" aria-label="Billing Specialist" class="tdl-job-preview-card__stretched-link"></a><span>location_on Remote - Dominican Republic Apply through Torre</span></div>'
+        elif kind == 'public_portal':
+            data = '<script type="application/ld+json">' + json.dumps({'@type':'JobPosting','title':'Billing Specialist','url':source['web']+'synthetic','description':BODY,'jobLocationType':'TELECOMMUTE','applicantLocationRequirements':{'name':'Dominican Republic'}}) + '</script>'
+        elif kind == 'arbeitnow':
             data = {'data': [{'title': 'Billing Specialist', 'company_name': 'Synthetic Arbeitnow', 'description': BODY, 'remote': True, 'url': 'https://www.arbeitnow.com/jobs/synthetic', 'location': 'Dominican Republic', 'created_at': NOW.timestamp()}], 'links': {'next': 'https://www.arbeitnow.com/api/job-board-api?page=2'}}
         elif kind == 'jobspresso':
             data = '<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item><title>Billing Specialist</title><link>https://jobspresso.co/job/synthetic</link><dc:creator><![CDATA[Synthetic RSS<br>⚲ Dominican Republic]]></dc:creator><pubDate>' + email.utils.format_datetime(NOW) + '</pubDate><content:encoded><![CDATA[' + BODY + ']]></content:encoded></item></channel></rss>'
@@ -66,7 +73,7 @@ class AdditionalSourcesTests(unittest.TestCase):
                 self.assertEqual(len(jobs), 1)
                 self.assertEqual(jobs[0]['fuente'], name)
                 self.assertIn('Dominican Republic', jobs[0]['ubicacion'])
-                self.assertTrue(jobs[0]['descripcion_completa'])
+                self.assertEqual(jobs[0]['descripcion_completa'], 'Torre' not in name)
 
     def test_original_api_proof_is_bound_to_url_title_and_current_run(self):
         jobs = extra.build_sources(fetcher(fixtures()), CONFIG)['Wing Assistant']()
@@ -188,6 +195,7 @@ class AdditionalSourcesTests(unittest.TestCase):
             result = json.loads(Path(search.SALIDA).read_text(encoding='utf8'))
         expected = set(legacy_names) | set(extra.build_sources(fetcher(fixtures()), CONFIG))
         self.assertEqual(set(result['fuentes']), expected)
-        self.assertEqual(len(result['vacantes']), len(expected))
+        self.assertEqual(len(result['vacantes']), len(expected)-2)
+        self.assertTrue(any(set(row['fuentes_detectadas']) == {'Globaltize Careers','Globaltize — Torre'} for row in result['vacantes']))
         self.assertTrue(all(source['ok'] for source in result['fuentes'].values()))
         self.assertTrue(all('recientes' in source and 'perfiles' in source for source in result['fuentes'].values()))
