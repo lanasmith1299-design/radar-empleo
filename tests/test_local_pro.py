@@ -36,7 +36,8 @@ class LocalProTests(unittest.TestCase):
             before = baseline.read_bytes()
             result = json.loads(pro.public_data(current))
             self.assertEqual(result['vacantes'][0]['vista_primera_vez'], '2026-01-01')
-            self.assertTrue(result['vacantes'][1]['ya_no_aparece'])
+            self.assertTrue(result['vacantes'][1]['solo_historial'])
+            self.assertNotIn('ya_no_aparece', result['vacantes'][1])
             self.assertEqual(baseline.read_bytes(), before)
 
     def test_local_server_only_serves_assets_and_public_feed_without_writes(self):

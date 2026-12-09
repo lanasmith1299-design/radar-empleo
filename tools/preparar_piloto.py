@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ('theme.js', 'radar-2.css', 'intelligence.js', 'intelligence-ui.js',
-          'shortlist.js', 'source-status.js', 'cv-adaptation.js')
+          'shortlist.js', 'source-status.js', 'cv-adaptation.js', 'catalog-analysis.js')
 
 
 def once(text, old, new):

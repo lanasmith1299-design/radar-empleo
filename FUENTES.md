@@ -58,6 +58,43 @@ No se publica el cambio en producción ni se actualiza el piloto ficticio alojad
 
 ## Países explícitos y reducción de dudas
 
+### Reanálisis completo del catálogo anterior
+
+`buscador/reanalizar_catalogo.py` combina el historial público conservado, el
+catálogo público actual de main leído sin modificarlo y la última búsqueda
+aislada. Reevalúa todos los registros para ambos perfiles, sin la ventana de
+antigüedad que limitaría una búsqueda de novedades. Conserva primera aparición,
+última observación y evidencia del original: reevaluar reglas no es volver a
+comprobar que una publicación siga abierta.
+
+La ejecución local `reanalisis-catalogo-10` contiene 4905 anuncios por perfil:
+
+| Reglas actuales | Luz | Cristian |
+|---|---:|---:|
+| Pasa preliminarmente | 26 | 80 |
+| Información insuficiente | 298 | 200 |
+| Incompatibilidad explícita | 4581 | 4625 |
+
+Los motivos faltantes pueden solaparse. En Luz: país 188, pago 210 y canales 98;
+en Cristian: país 162, pago 119 y canales 71. Un dato desconocido no bloquea por
+igual todos los perfiles; el importe mínimo y los demás filtros individuales
+siguen determinando su efecto. El matching privado puede cambiar la categoría
+visible y no forma parte de estas cifras públicas de reglas.
+
+No hubo peticiones de red, notificaciones ni cambios en archivos protegidos.
+Los puestos con una incompatibilidad explícita de título o país se descartan
+con su motivo sin recorrer innecesariamente otros requisitos. Los candidatos
+restantes pasan por las mismas reglas completas del buscador.
+
+La Pro local muestra también las vacantes manuales privadas del respaldo y sus
+decisiones guardadas. No se envían al servidor para esta reevaluación. El CV se
+compara en el navegador del perfil activo. No se marca un anuncio como cerrado
+ni desaparecido por no figurar en una búsqueda parcial; se conserva como historial.
+
+El siguiente enriquecimiento debe priorizar anuncio original, país/territorio,
+salario y canales. No se convierte una duda en aprobación sin evidencia; los
+datos no publicados o sitios bloqueados siguen identificados como tales.
+
 La ejecución aislada `prueba-real-pro-06`, posterior a esas correcciones, consultó
 20 fuentes (Remotive omitida para evitar repetir su consulta limitada), todas
 respondieron. Tras antigüedad/deduplicación quedaron 1215 anuncios, 104 originales

@@ -40,7 +40,23 @@ el problema, resultado observado, resultado esperado y pasos para reproducirlo.
 Separar una comprobación actual de una copia antigua guardada. Los CVs, contraseñas,
 tokens, respaldos y datos personales no se incluyen en reportes ni commits.
 
-## Primer caso contrastado
+## Estado para retomar sin repetir trabajo
+
+- La Pro local funciona en `127.0.0.1:8768`; sus datos privados viven en el
+  navegador de ese origen. No se necesitan CVs ni respaldos en este repositorio.
+- Catálogo completo reevaluado para ambos perfiles: 4905 anuncios públicos;
+  resultados y límites en `FUENTES.md`. Los archivos de trabajo permanecen
+  ignorados bajo `test-results/reanalisis-catalogo-10`.
+- La interfaz diferencia revisión manual de comprobación automática y presenta
+  categorías, campos faltantes y aceptación manual explícita por perfil.
+- Prioridad siguiente para Jarvis: aportar evidencias originales que resuelvan
+  país, salario y canales, con URL y cita breve. Evitar repetir la descarga del
+  catálogo o trabajar sobre CVs. Una evidencia inexistente sigue desconocida.
+- Integración mantiene código y pruebas. No se da por realizado trabajo de
+  Jarvis sin reporte verificable. La coordinación entre chats sigue sin conexión
+  automática y no se ha autorizado merge ni producción.
+
+## Caso de llamadas y salario
 
 El reporte visible de Jarvis señaló una vacante de asistente con llamadas y
 salario inflado. Se reprodujo en el registro público guardado

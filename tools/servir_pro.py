@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ('index.html', 'theme.js', 'radar-2.css', 'intelligence.js',
           'intelligence-ui.js', 'shortlist.js', 'source-status.js',
-          'cv-adaptation.js', 'pro-storage.js', 'pro-privacy.js')
+          'cv-adaptation.js', 'catalog-analysis.js', 'pro-storage.js', 'pro-privacy.js')
 
 
 def public_data(path):
@@ -31,10 +31,12 @@ def public_data(path):
         if dates:
             item['vista_primera_vez'] = min(dates)
         jobs.append(item)
-    jobs.extend(dict(job, ya_no_aparece=True) for job in old.values())
+    jobs.extend(dict(job, solo_historial=True) for job in old.values())
     # Solo datos públicos del buscador; nunca archivos de respaldo.
     result = {key: data[key] for key in ('actualizado', 'fuentes')}
     result['vacantes'] = jobs
+    if isinstance(data.get('reanalisis'), dict):
+        result['reanalisis'] = data['reanalisis']
     return json.dumps(result, ensure_ascii=False).encode('utf8')
 
 

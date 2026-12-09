@@ -128,7 +128,51 @@ No se añade Playwright como dependencia obligatoria ni se requiere para la vali
 
 ## Límites y validaciones pendientes
 
-### Aviso del CV maestro y preparación local
+### Conteos y procedencia de la verificación
+
+La bandeja preseleccionada no equivale a todas las pendientes ni al filtro
+antiguo de mejor encaje. Se aplican además evidencia del original, país, modalidad,
+salario cuando corresponde, matching y experiencia. El archivo secundario muestra
+sus cantidades de pendientes sin evidencia, excluidas e historial completo.
+Las búsquedas de desarrollo y producción tienen fuentes, fechas y cobertura
+distintas: sus totales no son una comparación directa de oportunidades válidas.
+
+La cabecera y las fichas distinguen comprobación automática reciente de
+verificación manual conservada. Un HTTP 403 es un intento fallido, no una
+comprobación correcta. Las fechas indican cuál ocurrió. Se conservan los estados
+y las revisiones manuales importadas sin atribuirlas a Radar ni certificar de
+nuevo su vigencia. Una evidencia vencida, futura o sin fecha no cuenta como
+comprobación automática reciente; un original cerrado impide preselección.
+Dos regresiones nuevas prueban etiquetas, contadores y conservación de datos.
+
+`docs/catalog-analysis.js` clasifica todo el catálogo visible para el perfil:
+listas para decidir, compatibles preliminares, información por confirmar,
+revisión manual guardada, descartadas con motivo, originales cerrados y seguimiento.
+Las categorías son excluyentes y sus cantidades cubren los registros públicos y
+las vacantes manuales privadas importadas. El matching usa el CV con contenido
+disponible del perfil; un maestro vacío no oculta otras versiones importadas.
+Las decisiones y CVs no se escriben en el catálogo público.
+
+La lista y la ficha muestran los campos faltantes. En información insuficiente
+o compatibilidad preliminar, «Marcar como verificada por mí» pide confirmación y
+guarda fecha y datos pendientes aceptados dentro del seguimiento cifrado del
+perfil activo. No cambia reglas globales, inventa datos o envía postulaciones.
+La incertidumbre permanece visible y no se convierte en comprobación automática.
+Los anuncios cerrados o con incompatibilidad explícita no ofrecen esta acción.
+La categoría manual y la lista de verificadas conservan esa decisión.
+
+Las pruebas cubren catálogo completo, vacantes antiguas sin evaluar, ambos
+perfiles, datos faltantes, confirmación explícita, aislamiento y conservación de
+fechas. `tests/catalog-analysis-browser.cjs` valida el flujo en escritorio/móvil
+con CVs ficticios y sin solicitudes externas. La reevaluación pública y el
+matching local son heurísticos: las reglas de texto libre no se reinterpretan
+con IA y un término no reconocido puede requerir enriquecimiento posterior.
+Validación de esta entrega: 54 grupos Python y 50 Node aprobados, sintaxis Python
+compilada y prueba de navegador de categorías/decisión manual con datos ficticios
+en un origen temporal separado del utilizado por el usuario. No se han leído los
+CVs reales importados ni se han incluido resultados de trabajo en el commit.
+
+### Preparación del CV
 
 `docs/cv-adaptation.js` muestra un aviso rojo en Vacantes y en la ficha cuando
 una oferta con original y reglas comprobables menciona términos reconocidos sin
