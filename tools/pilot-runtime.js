@@ -25,7 +25,11 @@ render=function(){
   document.querySelectorAll('button[data-act]').forEach(el=>{if(!pilotActions.has(el.dataset.act)&&!(pilotProtected&&pilotProtectionActions.has(el.dataset.act)))el.disabled=true;});
   document.querySelectorAll('input[type="file"]').forEach(el=>{if(!(pilotProtected&&el.id.startsWith('pro-')))el.closest('label')?.remove();});
 };
-document.addEventListener('click',event=>{const link=event.target.closest('a');if(link){event.preventDefault();event.stopImmediatePropagation();toast('Enlace ficticio: no se abre ninguna postulación real.');}},true);
+document.addEventListener('click',event=>{
+  const link=event.target.closest('a');if(!link)return;
+  const localBackup=pilotProtected&&link.hasAttribute('download')&&/^respaldo-radar-cifrado-\d{4}-\d{2}-\d{2}\.json$/.test(link.download)&&link.href.startsWith('blob:'+location.origin+'/');
+  if(!localBackup){event.preventDefault();event.stopImmediatePropagation();toast('Enlace ficticio: no se abre ninguna postulación real.');}
+},true);
 document.addEventListener('input',event=>{if(event.target.disabled){event.preventDefault();event.stopImmediatePropagation();}},true);
 document.addEventListener('change',event=>{if(event.target.disabled){event.preventDefault();event.stopImmediatePropagation();}},true);
 S.pid=PERFILES.some(p=>p.id===S.pid)?S.pid:'perfil_a';

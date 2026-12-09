@@ -77,3 +77,18 @@ El modo predeterminado del exportador conserva el piloto ficticio anterior y su
 almacenamiento de demostración. No debe usarse para CVs reales. La variante
 protegida debe servirse desde otro origen. Los detalles de cifrado, recuperación,
 compatibilidad y límites figuran en [SEGURIDAD-PRO.md](SEGURIDAD-PRO.md).
+
+### Descarga de la copia cifrada
+
+Se corrigió una interacción específica del piloto: el bloqueo de enlaces ficticios
+también cancelaba el enlace Blob que genera la descarga del respaldo. Solo se
+permite ahora la descarga local Blob del mismo origen, con atributo `download` y
+nombre de respaldo cifrado Pro. Los enlaces externos, incluso con un nombre de
+archivo de respaldo, permanecen bloqueados.
+
+`node tests/pilot-protection-browser.cjs URL` prueba la demostración protegida
+exportada, no solo la app Pro original: descarga real del archivo, comprobación
+del cifrado y ambos perfiles, restauración confirmada y bloqueo de enlaces
+externos. Usa únicamente datos y contraseñas ficticios. Los resultados quedan
+en `test-results/`, fuera del repositorio. La corrección no cambia la contraseña
+ni el almacenamiento de la sesión existente.
