@@ -1,0 +1,46 @@
+# Coordinación de Radar Empleo 2.0
+
+El punto común de revisión es este repositorio y su rama `radar-empleo-2.0`.
+No se ha establecido un canal directo entre este chat y el asistente Jarvis;
+no se presupone que ambos reciban automáticamente los mismos mensajes.
+
+## Reparto propuesto
+
+- Jarvis: revisar fuentes, publicaciones originales, elegibilidad por país,
+  canales de trabajo y coherencia de salarios. Aportar casos reproducibles.
+- Integración: revisar esos casos, preparar correcciones, ejecutar pruebas y
+  mantener la protección de datos y la compatibilidad de la aplicación.
+
+Antes de editar el mismo archivo hay que acordar el responsable. Un hallazgo
+puede revisarse sin modificarlo; no asumir que otro asistente terminó una tarea.
+Conservar cambios ajenos y comprobar la versión actual de la rama antes de guardar.
+
+## Cómo comunicar un hallazgo
+
+Indicar identificador o enlace público de la vacante, fuente, texto que demuestra
+el problema, resultado observado, resultado esperado y pasos para reproducirlo.
+Separar una comprobación actual de una copia antigua guardada. Los CVs, contraseñas,
+tokens, respaldos y datos personales no se incluyen en reportes ni commits.
+
+## Primer caso contrastado
+
+El reporte visible de Jarvis señaló una vacante de asistente con llamadas y
+salario inflado. Se reprodujo en el registro público guardado
+`coalition-technologies-remote-office-assistant`:
+
+- `Answering phones and emails` no estaba cubierto por los patrones de llamadas.
+  Ahora las obligaciones telefónicas explícitas excluyen ambos perfiles, incluso
+  si otra sección contiene una frase de no-voz. Se prueban negaciones y requisitos
+  de equipo para no excluir indebidamente trabajo escrito.
+- `$35,3k- $52k` se interpretaba como 353000–52000. Se corrige la coma decimal
+  en Python y en el análisis de la interfaz. Si el período fuera anual, el
+  equivalente sería aproximadamente 17–25 por hora bajo el supuesto de 2080
+  horas/año; esto no confirma moneda, período, salario aplicable a RD ni vigencia.
+
+Los registros guardados y la configuración de perfiles permanecen intactos.
+La corrección es de código en 2.0; no cambia la versión de producción ni actualiza
+sus datos históricos. Pruebas: `tests/test_reported_filters.py` y
+`tests/intelligence.test.cjs`.
+
+`main`, GitHub Pages de producción y la apertura del piloto a la comunidad
+requieren autorización explícita. Los CVs siguen fuera del repositorio público.

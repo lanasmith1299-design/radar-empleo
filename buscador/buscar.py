@@ -144,7 +144,11 @@ CONTEXTO_PAGO = re.compile(r"salary|pay|compensation|rate|wage|per hour|hourly|/
 
 
 def _num(s, k):
-    n = float(s.replace(",", ""))
+    # Una coma con uno o dos decimales no es un separador de miles: 35,3k = 35300.
+    if '.' not in s and s.count(',') == 1 and re.fullmatch(r'\d+,\d{1,2}', s):
+        n = float(s.replace(',', '.'))
+    else:
+        n = float(s.replace(",", ""))
     return n * 1000 if k else n
 
 
@@ -589,6 +593,20 @@ def _requisitos(texto, patron):
     return obligatorios, dudosos
 
 
+def deberes_telefonicos(texto):
+    """Detecta tareas telefónicas explícitas sin convertir una negación en obligación."""
+    duties = re.compile(r'\b(?:answer(?:ing)?|handl(?:e|ing)|pick(?:ing)? up)\s+(?:the\s+)?(?:phones?|telephones?)\b|\b(?:atender|atendiendo|contestar|contestando)\s+(?:(?:el|las|los)\s+)?(?:telefonos?|llamadas)\b')
+    negated_before = re.compile(r'(?:\bno(?:\s+need\s+to)?|\bnot(?:\s+(?:required|expected)\s+to)?|\bwithout(?:\s+(?:having|needing)\s+to)?|\bnever|\bsin|\bnunca|\bno\s+(?:es necesario|tendras que|tiene que))\s*$')
+    negated_after = re.compile(r'^\s+(?:(?:is|are)\s+)?(?:not required|not necessary|not part of (?:the|this) (?:job|role)|no es necesario)\b')
+    found = []
+    for match in duties.finditer(texto):
+        before = texto[max(0, match.start()-80):match.start()]
+        after = texto[match.end():match.end()+70]
+        if not negated_before.search(before) and not negated_after.search(after):
+            found.append(match.group(0))
+    return list(dict.fromkeys(found))
+
+
 def evaluar(v, perfil, comunes):
     titulo = " " + norm(v["puesto"]) + " "
     texto = norm(" ".join([v["puesto"], v.get("categoria", ""), v.get("tipo", ""), v["descripcion_txt"]]))
@@ -612,6 +630,8 @@ def evaluar(v, perfil, comunes):
     if voz and contiene(texto, comunes.get("sin_voz_marcas", [])):
         # el anuncio aclara que no hay llamadas: solo cuentan las señales fuertes
         voz = [x for x in voz if x in comunes.get("voz_fuerte", [])]
+    # Las obligaciones explícitas no se anulan por un "no phone" en otra sección.
+    voz = list(dict.fromkeys(voz + deberes_telefonicos(texto)))
     if voz:
         filtro.append(regla("Sin llamadas", "no cumple", "Menciona: " + ", ".join(voz[:3])))
         duras.append("incluye llamadas")

@@ -44,7 +44,8 @@
     const hourlyMin=Number(job.pago_min_hora),hourlyMax=Number(job.pago_max_hora);
     const nums=[...text.matchAll(/(?:\b(?:usd|eur|gbp|cad|aud|dop|mxn|brl)\s*|\$\s*)(\d[\d,]*(?:\.\d+)?)\s*(k)?(?:\s*[-–]\s*(?:\$\s*)?(\d[\d,]*(?:\.\d+)?)\s*(k)?)?/g)];
     let min=null,max=null;
-    if(nums.length){const match=nums[0];min=Number(match[1].replaceAll(',',''))*(match[2]?1000:1);max=match[3]?Number(match[3].replaceAll(',',''))*(match[4]||match[2]?1000:1):min;}
+    const amount=(value,k)=>Number(/^\d+,\d{1,2}$/.test(value)?value.replace(',','.'):value.replaceAll(',',''))*(k?1000:1);
+    if(nums.length){const match=nums[0];min=amount(match[1],match[2]);max=match[3]?amount(match[3],match[4]||match[2]):min;}
     const factor={hour:1,month:173.3,year:2080,week:40}[period];
     return {currency,period,min,max,hourlyMin:currency==='USD'?(hourlyMin>0?hourlyMin:factor&&min?min/factor:null):null,hourlyMax:currency==='USD'?(hourlyMax>0?hourlyMax:factor&&max?max/factor:null):null};
   }

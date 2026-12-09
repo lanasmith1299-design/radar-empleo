@@ -40,6 +40,15 @@ test('local matching requires CV, discloses coverage and geographic blocker',()=
   assert.ok(result.criteria.some(item=>item.name==='Formación'&&item.score===null));
   assert.equal(radar.analyze(job).category,'payroll');
 });
+test('decimal commas do not inflate salary and unknown currency or period stay unknown',()=>{
+  for(const text of ['USD 35,3k - 52k per year','USD 35.3k - 52k per year','USD 35,300 - 52,000 per year']){
+    const pay=radar.salary({pago:text});assert.equal(pay.min,35300);assert.equal(pay.max,52000);assert.equal(pay.hourlyMin,35300/2080);assert.equal(pay.hourlyMax,25);
+  }
+  assert.equal(radar.salary({pago:'USD 15,50/hour'}).hourlyMin,15.5);
+  assert.equal(radar.salary({pago:'EUR 15,50/hour'}).hourlyMin,null);
+  assert.equal(radar.salary({pago:'$35,3k - $52k'}).hourlyMin,null);
+  assert.equal(radar.salary({pago:'USD 35,3k - 52k'}).period,'unknown');
+});
 function appContext(privacy=false){
   const memory=new Map();
   const context=vm.createContext({console,URL,Blob,TextEncoder,TextDecoder,Uint8Array,btoa,atob,crypto:require('node:crypto').webcrypto,location:{hash:'',hostname:'localhost',pathname:'/'},navigator:{locks:{request:async(_name,_options,fn)=>fn()}},localStorage:{getItem:key=>memory.get(key)||null,setItem:(key,value)=>memory.set(key,value),removeItem:key=>memory.delete(key)},document:{addEventListener(){},documentElement:{setAttribute(){}},getElementById(){return null;},querySelector(){return null;}},window:{addEventListener(){},innerWidth:1200},setTimeout(){},clearTimeout(){},setInterval(){}});
