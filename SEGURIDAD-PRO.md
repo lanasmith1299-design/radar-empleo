@@ -50,6 +50,20 @@ en memoria y permite descargar un respaldo cifrado. No se recortan CVs para cabe
 
 ## Copias y recuperación
 
+La importación del archivo antiguo se comprueba también en navegador con dos
+perfiles ficticios: seleccionar archivo, crear contraseña, previsualizar sin
+escribir, confirmar, conservar CVs y etapas por perfil, descargar copia cifrada
+y bloquear/desbloquear. La prueba `tests/pro-import-browser.cjs` usa un contexto
+aislado y exige cero solicitudes externas durante ese flujo. No lee respaldos
+del usuario. Se retiran los enlaces de Google Fonts de Pro; el diseño ya utiliza
+fuentes del sistema mediante su hoja de estilo local. Las integraciones externas
+opcionales siguen requiriendo su configuración y uso explícito.
+
+Para repetir la prueba con Edge y Playwright disponibles y un servidor local
+abierto: `node tests/pro-import-browser.cjs http://127.0.0.1:8768`.
+La dirección local solo funciona en la PC donde se ejecuta ese servidor; no es
+un despliegue web ni sincroniza el almacenamiento de la versión estable.
+
 `Descargar respaldo cifrado` genera un archivo JSON que contiene el sobre cifrado.
 La clave Gemini y el token GitHub se excluyen de la copia exportada; los CVs y el
 seguimiento permanecen dentro del cifrado. El formato interno de datos continúa
