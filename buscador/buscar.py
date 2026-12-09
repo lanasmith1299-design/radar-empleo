@@ -607,6 +607,26 @@ def deberes_telefonicos(texto):
     return list(dict.fromkeys(found))
 
 
+def canales_orales_dudosos(texto):
+    """Una habilidad oral o coordinar llamadas no confirma trabajo escrito exclusivo."""
+    signals = re.compile(
+        r'\b(?:verbal|oral|spoken)\s+(?:(?:and|&)\s+written\s+)?(?:english\s+)?(?:communication|skills)\b'
+        r'|\b(?:strong|excellent|fluent)\s+(?:spoken|oral|verbal)\s+english\b'
+        r'|\bcomunicacion\s+(?:escrita\s+y\s+)?(?:oral|verbal)\b'
+        r'|\b(?:schedul(?:e|ing)|coordinat(?:e|ing))\s+(?:(?:client|customer|phone|video)\s+)?calls\b'
+        r'|\b(?:programar|coordinar|agendar)\s+(?:las\s+)?(?:llamadas|videollamadas)\b')
+    found = []
+    for match in signals.finditer(texto):
+        before = texto[max(0, match.start()-60):match.start()]
+        after = texto[match.end():match.end()+60]
+        if re.search(r'\b(?:no|not|without|sin)\s+(?:(?:need|requirement)\s+(?:for|to)\s+)?$', before):
+            continue
+        if re.search(r'^\s+(?:(?:is|are)\s+)?(?:not required|not necessary|no (?:es|son) (?:necesari[oa]s?|obligatori[oa]s?))\b', after):
+            continue
+        found.append(match.group(0))
+    return list(dict.fromkeys(found))
+
+
 def evaluar(v, perfil, comunes):
     titulo = " " + norm(v["puesto"]) + " "
     texto = norm(" ".join([v["puesto"], v.get("categoria", ""), v.get("tipo", ""), v["descripcion_txt"]]))
@@ -635,6 +655,9 @@ def evaluar(v, perfil, comunes):
     if voz:
         filtro.append(regla("Sin llamadas", "no cumple", "Menciona: " + ", ".join(voz[:3])))
         duras.append("incluye llamadas")
+    elif canales_orales_dudosos(texto):
+        filtro.append(regla("Sin llamadas", "no se sabe", "Menciona comunicación oral o coordinación de llamadas; los canales escritos no confirman un puesto sin voz"))
+        dudas.append("canales de voz ambiguos en el anuncio original")
     else:
         canales = contiene(texto, perfil.get("canales_si", []))
         if canales:

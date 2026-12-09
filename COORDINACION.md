@@ -11,6 +11,24 @@ no se presupone que ambos reciban automáticamente los mismos mensajes.
 - Integración: revisar esos casos, preparar correcciones, ejecutar pruebas y
   mantener la protección de datos y la compatibilidad de la aplicación.
 
+## Prioridad y uso de recursos
+
+La prioridad actual es Pro para Luz y Cristian: búsquedas y postulación reales.
+La apertura de Comunidad y los instaladores se posponen. No repetir auditorías
+completas cuando un reporte reciente o una prueba aislada permite resolver el caso.
+
+- Integración trabaja en los conectores, reglas, pruebas y compatibilidad. Las
+  comprobaciones de red se limitan a fuentes cambiadas; los textos ya consultados
+  se pueden reevaluar sin presentarlos como una nueva verificación del original.
+- El frente propuesto para Jarvis es contrastar anuncios originales y reportar
+  evidencias de país, salario y voz. Un reporte breve por caso basta; evitar
+  volver a revisar los mismos anuncios o editar los archivos de integración.
+- Un anuncio dudoso no se convierte en oportunidad para aumentar la cifra. Los
+  hallazgos y reportes compartidos contienen solo datos públicos de las ofertas.
+- Usar este documento como coordinación no acredita conexión entre chats ni
+  acceso de Jarvis al repositorio. Solo contar una tarea suya cuando exista un
+  reporte o cambio que pueda revisarse.
+
 Antes de editar el mismo archivo hay que acordar el responsable. Un hallazgo
 puede revisarse sin modificarlo; no asumir que otro asistente terminó una tarea.
 Conservar cambios ajenos y comprobar la versión actual de la rama antes de guardar.

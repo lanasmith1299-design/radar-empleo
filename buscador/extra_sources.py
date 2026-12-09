@@ -5,7 +5,7 @@ import re
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from intelligence import geography, normalize
+from intelligence import CATEGORIES, geography, normalize
 from verification import clear_source_originals, register_original
 
 
@@ -112,6 +112,15 @@ def ashby(source, fetch):
     return SourceBatch(result, formato='API pública del empleador')
 
 
+def workable_detail_priority(item):
+    """Reserva las descargas limitadas para países y áreas con posibilidad de encaje."""
+    country = {'eligible': 0, 'review': 1, 'unknown': 1, 'ineligible': 2}[geography(item['ubicacion'])['status']]
+    title = normalize(item['puesto'])
+    relevant = any(re.search(r'(?<![a-z])' + re.escape(term) + r'(?![a-z])', title)
+                   for terms in CATEGORIES.values() for term in terms)
+    return country, not relevant
+
+
 def workable(source, fetch):
     board = urllib.parse.quote(source['tablero'], safe='')
     url = 'https://apply.workable.com/api/v1/widget/accounts/' + board
@@ -143,7 +152,7 @@ def workable(source, fetch):
         candidates.append((item, job))
     failures, details = 0, 0
     candidates.sort(key=lambda entry: str(entry[1].get('published_on') or ''), reverse=True)
-    candidates.sort(key=lambda entry: {'eligible': 0, 'review': 1, 'unknown': 1, 'ineligible': 2}[geography(entry[0]['ubicacion'])['status']])
+    candidates.sort(key=lambda entry: workable_detail_priority(entry[0]))
     for item, summary in candidates[:source.get('max_detalles', 8)]:
         code = str(summary.get('shortcode') or '')
         if not re.fullmatch(r'[A-Za-z0-9]+', code):

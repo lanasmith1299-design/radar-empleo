@@ -54,9 +54,12 @@ class AdditionalSourcesTests(unittest.TestCase):
     def setUp(self):
         verification.clear_originals()
 
-    def test_ten_distinct_sources_have_real_adapters_and_preserve_attribution(self):
+    def test_configured_sources_have_real_adapters_and_preserve_attribution(self):
         sources = extra.build_sources(fetcher(fixtures()), CONFIG)
-        self.assertEqual(len(sources), 10)
+        names = [source['nombre'] for source in json.loads(CONFIG.read_text(encoding='utf8'))['fuentes']]
+        self.assertEqual(set(sources), set(names))
+        self.assertEqual(len(sources), len(names))
+        self.assertTrue({'Pavago', 'FreedUp', 'HireHawk'}.issubset(sources))
         for name, callback in sources.items():
             with self.subTest(source=name):
                 jobs = callback()
@@ -113,6 +116,25 @@ class AdditionalSourcesTests(unittest.TestCase):
         for name in ['Wing Assistant', 'Canonical', 'WeTravel', 'Arbeitnow']:
             self.assertEqual(sources[name](), [])
 
+    def test_workable_detail_budget_prefers_relevant_roles_without_dropping_other_rows(self):
+        data = fixtures()
+        base = data['workable-pavago.json']['jobs'][0]
+        base['published_on'] = (NOW - dt.timedelta(days=2)).date().isoformat()
+        data['workable-pavago.json']['jobs'].insert(0, dict(base, shortcode='TECH456',
+            title='Software Engineer', published_on=NOW.date().isoformat(),
+            url='https://apply.workable.com/pavago/j/TECH456'))
+        source = {'nombre': 'Pavago', 'tipo': 'workable', 'tablero': 'pavago',
+                  'fixture': 'workable-pavago.json', 'max_detalles': 1}
+        with patch.object(extra, 'get_json', wraps=extra.get_json) as getter:
+            jobs = extra.workable(source, fetcher(data))
+        self.assertEqual(len(jobs), 2)
+        self.assertEqual(getter.call_count, 2)  # Un tablero y un único detalle.
+        self.assertTrue(getter.call_args.args[1].endswith('/ABC123'))
+        self.assertEqual(jobs.metadata['detalles_fallidos'], 0)
+        self.assertTrue(jobs.metadata['parcial'])
+        self.assertTrue(verification.has_original(next(j for j in jobs if j['puesto']=='Billing Specialist')))
+        self.assertFalse(verification.has_original(next(j for j in jobs if j['puesto']=='Software Engineer')))
+
     def test_malformed_feeds_are_errors_not_healthy_empty_sources(self):
         sources = extra.build_sources(fetcher({key: {} for key in fixtures()}), CONFIG)
         for name in ['Arbeitnow', 'SupportYourApp', 'Wing Assistant', 'Canonical', 'WeTravel']:
@@ -147,7 +169,7 @@ class AdditionalSourcesTests(unittest.TestCase):
         self.assertEqual(len(jobs), 1)
         self.assertTrue(jobs.metadata['parcial'])
 
-    def test_all_eighteen_sources_end_to_end_without_network_or_notifications(self):
+    def test_all_configured_sources_end_to_end_without_network_or_notifications(self):
         legacy_names = ['Remotive', 'Himalayas', 'Jobicy', 'Remote OK', 'We Work Remotely', 'Working Nomads', 'Sagan Recruitment', 'Scale Army']
         legacy = {name: [{'fuente': name, 'puesto': 'Billing Specialist', 'empresa': 'Synthetic ' + name, 'url': 'https://example.invalid/' + str(index), 'ubicacion': 'Dominican Republic', 'descripcion': BODY, 'descripcion_completa': True, 'publicada': NOW.isoformat()}] for index, name in enumerate(legacy_names)}
         callbacks = {name: (lambda name=name: copy.deepcopy(legacy[name])) for name in legacy_names}
@@ -156,7 +178,8 @@ class AdditionalSourcesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, patch.multiple(search, **dict(zip(names, [callbacks[name] for name in legacy_names]))), patch.object(search, 'fuentes_extra', side_effect=lambda: extra.build_sources(fetcher(fixtures()), CONFIG)), patch.object(search, 'FIXTURES', 'offline'), patch.object(search, 'SALIDA', str(Path(directory) / 'output.json')), patch.object(search.urllib.request, 'urlopen', side_effect=AssertionError('Network forbidden')), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(search.main(), 0)
             result = json.loads(Path(search.SALIDA).read_text(encoding='utf8'))
-        self.assertEqual(len(result['fuentes']), 18)
-        self.assertEqual(len(result['vacantes']), 18)
+        expected = set(legacy_names) | set(extra.build_sources(fetcher(fixtures()), CONFIG))
+        self.assertEqual(set(result['fuentes']), expected)
+        self.assertEqual(len(result['vacantes']), len(expected))
         self.assertTrue(all(source['ok'] for source in result['fuentes'].values()))
         self.assertTrue(all('recientes' in source and 'perfiles' in source for source in result['fuentes'].values()))

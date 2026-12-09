@@ -23,11 +23,14 @@ Comunidad incorpora guardado y copias cifradas con contraseña, recuperación co
 anterior local. Consulta [seguridad y recuperación](SEGURIDAD-COMUNIDAD.md) antes de compartir el piloto;
 no hay sincronización automática ni recuperación de contraseñas olvidadas.
 
-### Cobertura ampliada: 18 fuentes
+La prioridad de entrega es Pro para Luz y Cristian. La apertura a Comunidad y los
+instaladores se posponen hasta comprobar el flujo personal con búsquedas reales.
+
+### Cobertura ampliada: 21 fuentes
 
 Se conservan las ocho fuentes del buscador y se añaden Arbeitnow, Jobspresso, SupportYourApp, Boldr,
-Wing Assistant, 5CA, Canonical, GitLab, Customer.io y WeTravel. Son dos bolsas y ocho tableros directos,
-no diez bolsas independientes. Todas pasan por las reglas existentes; no se presume elegibilidad en RD
+Wing Assistant, 5CA, Canonical, GitLab, Customer.io, WeTravel, Pavago, FreedUp y HireHawk.
+La ampliación reúne dos bolsas y once empleadores directos. Todas pasan por las reglas existentes; no se presume elegibilidad en RD
 por decir LATAM, Worldwide o remoto. Ver [fuentes, pruebas y límites](FUENTES.md).
 
 La pantalla de vacantes incluye diagnóstico por fuente y filtro de procedencia. Las fuentes pueden

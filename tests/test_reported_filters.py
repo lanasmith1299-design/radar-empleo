@@ -39,6 +39,23 @@ class ReportedFilterTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(search.pago_desde_texto(text),expected)
 
+    def test_oral_requirements_are_not_certified_no_voice_from_written_keywords(self):
+        for text in ['Strong written and verbal English communication.',
+                     'Excellent verbal and written communication skills.',
+                     'Strong spoken English.', 'Schedule calls, meetings, and transaction follow-ups.',
+                     'Scheduling client calls and maintaining documents.',
+                     'Excelente comunicación escrita y verbal.', 'Coordinar llamadas con clientes.']:
+            with self.subTest(text=text):
+                self.assertTrue(all(rule['resultado']=='no se sabe' for rule in self.voice(text)))
+
+    def test_scheduling_is_not_assumed_to_mean_attending_calls_or_interviews(self):
+        for text in ['Schedule internal meetings and keep records.',
+                     'Application process: video interview, then offer and onboarding.',
+                     'No verbal communication required.', 'Verbal communication is not required.',
+                     'Sin comunicación oral.']:
+            with self.subTest(text=text):
+                self.assertTrue(all(rule['resultado']=='cumple' for rule in self.voice(text)))
+
     def test_reported_case_is_excluded_even_with_legacy_inflated_salary(self):
         # Regresión fija: no depende de que una búsqueda futura conserve la oferta antigua.
         job={'id':'coalition-technologies-remote-office-assistant','puesto':'Remote Office Assistant','descripcion':BODY+' Your duties include: Answering phones and emails.','pago_texto':'$35,3k- $52k','pago_min_hora':25.0,'pago_max_hora':169.7,'pago_origen':'texto','ubicacion':'Worldwide'}

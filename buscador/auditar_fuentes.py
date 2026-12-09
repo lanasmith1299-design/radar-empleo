@@ -8,7 +8,7 @@ from verification import clear_originals, has_original
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Comprueba las diez fuentes adicionales sin guardar vacantes ni enviar avisos.')
+    parser = argparse.ArgumentParser(description='Comprueba las fuentes adicionales configuradas sin guardar vacantes ni enviar avisos.')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--live', action='store_true')
     mode.add_argument('--fixtures')

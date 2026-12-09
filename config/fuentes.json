@@ -10,6 +10,9 @@
     {"nombre": "Canonical", "tipo": "greenhouse", "tablero": "canonical", "web": "https://canonical.com/careers", "fixture": "greenhouse-canonical.json"},
     {"nombre": "GitLab", "tipo": "greenhouse", "tablero": "gitlab", "web": "https://about.gitlab.com/jobs/", "fixture": "greenhouse-gitlab.json"},
     {"nombre": "Customer.io", "tipo": "greenhouse", "tablero": "customerio", "web": "https://customer.io/careers", "fixture": "greenhouse-customerio.json"},
-    {"nombre": "WeTravel", "tipo": "ashby", "tablero": "wetravel", "web": "https://jobs.ashbyhq.com/wetravel", "fixture": "ashby-wetravel.json"}
+    {"nombre": "WeTravel", "tipo": "ashby", "tablero": "wetravel", "web": "https://jobs.ashbyhq.com/wetravel", "fixture": "ashby-wetravel.json"},
+    {"nombre": "Pavago", "tipo": "workable", "tablero": "pavago", "web": "https://apply.workable.com/pavago/", "fixture": "workable-pavago.json", "max_detalles": 8},
+    {"nombre": "FreedUp", "tipo": "workable", "tablero": "freedup", "web": "https://www.freedup.life/careers", "fixture": "workable-freedup.json", "max_detalles": 8},
+    {"nombre": "HireHawk", "tipo": "workable", "tablero": "hirehawk", "web": "https://hirehawk.com/jobs/", "fixture": "workable-hirehawk.json", "max_detalles": 8}
   ]
 }

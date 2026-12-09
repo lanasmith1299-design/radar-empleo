@@ -30,7 +30,7 @@ La programación de producción existente en `main` no recibe estos cambios.
 ## Implementación
 
 La separación Pro/Comunidad y sus límites de privacidad se documentan en [COMUNIDAD.md](COMUNIDAD.md).
-La ampliación a dieciocho fuentes, auditoría y diagnóstico se documentan en [FUENTES.md](FUENTES.md).
+La ampliación a veintiuna fuentes, auditoría y diagnóstico se documentan en [FUENTES.md](FUENTES.md).
 Pro mantiene las funciones anteriores; Comunidad no recibe su almacenamiento ni su bóveda.
 
 ### Bandeja automática, sin delegar el filtrado a la usuaria

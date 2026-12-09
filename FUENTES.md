@@ -12,7 +12,51 @@ El código anterior recorría las fuentes en bloque y conservaba la primera copi
 Una copia incompleta podía preceder a la original, y las páginas sin JobPosting legible no se comprobaban
 aunque existiera un API público original. Añadir nombres a la interfaz no resolvería esos cuellos de botella.
 
-## Diez fuentes adicionales integradas
+## Tres empleadores adicionales para la prioridad Pro
+
+La prioridad actual es el uso personal de Luz y Cristian. Se integran tres
+tableros originales que aparecían entre las coincidencias de Himalayas:
+
+| Empleador | Procedencia original | Límite por búsqueda |
+|---|---|---|
+| [Pavago](https://apply.workable.com/pavago/) | Widget público y detalle activo de Workable | Ocho detalles recientes |
+| [FreedUp](https://www.freedup.life/careers) | Página de carreras con enlaces Workable; widget y detalle activo | Ocho detalles recientes |
+| [HireHawk](https://hirehawk.com/jobs/) | Portal propio sincronizado con Workable; widget y detalle activo | Ocho detalles recientes |
+
+Se reutiliza el adaptador de Workable: consolida filas del mismo shortcode,
+conserva países y requisitos del detalle original y registra evidencia por
+URL/título. No necesita acceder a la página bloqueada de Himalayas. La cobertura
+actual es **21 fuentes**: ocho anteriores, las diez de la primera ampliación y
+estos tres empleadores. Las cifras de 18 en auditorías anteriores son históricas.
+
+Para aprovechar las consultas limitadas, Workable ordena primero por posibilidad
+geográfica en RD, después por las áreas operativas/administrativas ya definidas
+en Radar y finalmente por fecha. La prioridad no aprueba un anuncio ni elimina
+los demás registros. El informe sigue marcando cobertura parcial si faltan detalles.
+
+La prueba aislada `prueba-real-empleadores-04` del 9 de diciembre de 2026 consultó
+solo estos tres tableros: 1121 registros normalizados, 156 recientes únicos tras
+los filtros de antigüedad/deduplicación y 15 anuncios originales accesibles. No
+hubo fallos al consultar los 20 detalles seleccionados; Pavago y HireHawk quedaron
+parciales. **Cero candidatas con evidencia suficiente para matching local**.
+No se consultaron CVs, enviaron avisos ni modificaron los archivos protegidos.
+Los reportes y anuncios de prueba permanecen en `test-results/`, fuera de Git.
+
+La primera prueba detectó otro falso positivo: un puesto con RD explícito y
+trabajo documental también pedía comunicación verbal y coordinación de llamadas.
+Ahora esas señales dejan el canal en duda, aunque aparezcan palabras como
+`written`, `documents` o `records`. No se afirma que coordinar una llamada sea
+contestarla, ni se excluyen entrevistas de selección o reuniones internas por
+esa sola razón. Las dudas quedan fuera de recomendaciones. Las obligaciones
+telefónicas explícitas conservan su exclusión y las negaciones se prueban.
+
+Validación local: 47 grupos Python y 36 Node aprobados; sintaxis Python compilada
+y JSON leído por las pruebas. La prueba de extremo a extremo recorre todas las
+fuentes configuradas con datos ficticios y sin red ni avisos. Las nuevas pruebas
+cubren el cupo de detalles de Workable y el falso positivo de comunicación oral.
+No se publica el cambio en producción ni se actualiza el piloto ficticio alojado.
+
+## Primera ampliación: diez fuentes adicionales
 
 | Fuente | Acceso de lectura | Alcance y límites |
 |---|---|---|
