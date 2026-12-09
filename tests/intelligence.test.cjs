@@ -40,9 +40,10 @@ test('local matching requires CV, discloses coverage and geographic blocker',()=
   assert.ok(result.criteria.some(item=>item.name==='Formación'&&item.score===null));
   assert.equal(radar.analyze(job).category,'payroll');
 });
-function appContext(){
+function appContext(privacy=false){
   const memory=new Map();
-  const context=vm.createContext({console,URL,Blob,TextEncoder,TextDecoder,Uint8Array,btoa,atob,crypto:require('node:crypto').webcrypto,location:{hash:'',hostname:'localhost',pathname:'/'},navigator:{},localStorage:{getItem:key=>memory.get(key)||null,setItem:(key,value)=>memory.set(key,value)},document:{addEventListener(){},documentElement:{setAttribute(){}},querySelector(){return null;}},window:{addEventListener(){},innerWidth:1200},setTimeout(){},clearTimeout(){},setInterval(){}});
+  const context=vm.createContext({console,URL,Blob,TextEncoder,TextDecoder,Uint8Array,btoa,atob,crypto:require('node:crypto').webcrypto,location:{hash:'',hostname:'localhost',pathname:'/'},navigator:{locks:{request:async(_name,_options,fn)=>fn()}},localStorage:{getItem:key=>memory.get(key)||null,setItem:(key,value)=>memory.set(key,value),removeItem:key=>memory.delete(key)},document:{addEventListener(){},documentElement:{setAttribute(){}},getElementById(){return null;},querySelector(){return null;}},window:{addEventListener(){},innerWidth:1200},setTimeout(){},clearTimeout(){},setInterval(){}});
+  if(privacy){vm.runInContext(fs.readFileSync('docs/pro-storage.js','utf8'),context);vm.runInContext(fs.readFileSync('docs/pro-privacy.js','utf8'),context);}
   vm.runInContext(`document.documentElement.removeAttribute=()=>{};`,context);
   vm.runInContext(fs.readFileSync('docs/theme.js','utf8'),context);
   vm.runInContext(fs.readFileSync('docs/intelligence.js','utf8'),context);
@@ -66,13 +67,12 @@ test('public JSON remains valid and encrypted vault stays opaque',()=>{
   const html=fs.readFileSync('docs/index.html','utf8');
   assert.ok(!html.includes('/edit/main/'));assert.ok(html.includes("const LS_KEY='radar-libre.v1'"));
 });
-test('actual backup export strips API key and import preserves both profiles',async()=>{
-  const context=appContext();
-  vm.runInContext(`guardarArchivo=(name,blob)=>globalThis.savedBlob=blob;toast=()=>{};cambiado=()=>{};STORE.ia.geminiKey='SYNTHETIC-SECRET';STORE.perfiles.luz.cvs.fake={id:'fake',contenido:'SYNTHETIC-CV'};STORE.perfiles.cristian.seguimiento.fake={etapa:'entrevista'};exportarRespaldo();`,context);
-  const blob=await context.savedBlob,backup=await blob.text(),data=JSON.parse(backup);
-  assert.equal(data.ia.geminiKey,'');assert.equal(data.perfiles.luz.cvs.fake.contenido,'SYNTHETIC-CV');
-  context.backup=backup;
-  vm.runInContext(`STORE=storeVacio();importarRespaldo(backup);if(STORE.perfiles.cristian.seguimiento.fake.etapa!=='entrevista')throw Error('import lost tracking');if(STORE.perfiles.luz.cvs.fake.contenido!=='SYNTHETIC-CV')throw Error('import lost CV');`,context);
+test('actual encrypted Pro backup strips credentials and confirmed restoration preserves both profiles',async()=>{
+  const context=appContext(true);
+  await vm.runInContext(`(async()=>{render=()=>{};toast=()=>{};guardarArchivo=(name,blob)=>{globalThis.savedBlob=blob;};await RadarProPrivacy.controller.create('synthetic four long words only','synthetic four long words only');STORE.ia.geminiKey='SYNTHETIC-SECRET';STORE.secretos.vaultToken='SYNTHETIC-TOKEN';STORE.perfiles.luz.cvs.fake={id:'fake',contenido:'SYNTHETIC-CV'};STORE.perfiles.cristian.seguimiento.fake={etapa:'entrevista'};await guardarStore(true);await exportarRespaldo();})()`,context);
+  const blob=await context.savedBlob,backup=await blob.text();assert.ok(!backup.includes('SYNTHETIC-CV'));assert.ok(!backup.includes('SYNTHETIC-SECRET'));assert.equal(JSON.parse(backup).app,'radar-pro');context.backup=backup;
+  await vm.runInContext(`(async()=>{const decoded=await RadarProPrivacy.controller.vault.read(backup,'synthetic four long words only');if(decoded.state.ia.geminiKey||decoded.state.secretos.vaultToken)throw Error('credential in backup');STORE=storeVacio();await RadarProPrivacy.controller.prepareBackup(backup,'synthetic four long words only');if(STORE.perfiles.luz.cvs.fake)throw Error('restored before confirmation');await RadarProPrivacy.controller.confirmRestore();if(STORE.perfiles.cristian.seguimiento.fake.etapa!=='entrevista')throw Error('import lost tracking');if(STORE.perfiles.luz.cvs.fake.contenido!=='SYNTHETIC-CV')throw Error('import lost CV');})()`,context);
+  await vm.runInContext(`(async()=>{const before=JSON.stringify(STORE);await paquete('missing');if(JSON.stringify(STORE)!==before)throw Error('read created unsaved package');await RadarProPrivacy.controller.lock();localStorage.removeItem(RadarProStorage.KEY);localStorage.setItem(RadarProStorage.LEGACY,'damaged old copy');await RadarProPrivacy.controller.prepareBackup(backup,'synthetic four long words only');await RadarProPrivacy.controller.confirmRestore();if(STORE.perfiles.luz.cvs.fake.contenido!=='SYNTHETIC-CV')throw Error('corrupt legacy blocked valid recovery');if(localStorage.getItem(RadarProStorage.LEGACY)!=='damaged old copy')throw Error('old copy deleted');})()`,context);
 });
 test('vault encryption roundtrip and wrong password rejection without live data',async()=>{
   const context=appContext();

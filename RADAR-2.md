@@ -21,8 +21,8 @@ La programación de producción existente en `main` no recibe estos cambios.
 | `config/perfiles.json` | Se conserva byte a byte: Luz y Cristian, mínimos, antigüedad, exclusiones, voz, idiomas, credenciales y búsquedas. |
 | `docs/data/vacantes.json` | Datos públicos originales intactos. La próxima búsqueda de prueba añade `schema_version: 2` y `intelligence`, sin quitar campos existentes. |
 | `docs/index.html` | App sin framework; perfiles y reglas, CVs base/adaptados, DOCX/PDF, IA copiar/pegar, Ollama y Gemini opcional, análisis doble, notas, compartir y seguimiento conservados. |
-| Almacenamiento | Clave local original `radar-libre.v1`, esquema v1 y registros por perfil conservados. Ninguna migración destructiva. |
-| Respaldo | Exportación/importación v1 y fusión por fecha conservadas; clave Gemini excluida de exportación. El respaldo descargado contiene datos personales en claro: guardarlo de forma privada. |
+| Almacenamiento | Esquema interno v1 conservado dentro de `radar-pro.encrypted.v1`; migración comprobada de `radar-libre.v1` y generación anterior recuperable. |
+| Respaldo | Exportación cifrada Pro, importación confirmada de copias cifradas y antiguas v1, fusión por fechas; Gemini y token GitHub excluidos de exportación. Véase [SEGURIDAD-PRO.md](SEGURIDAD-PRO.md). |
 | Bóveda | Archivo cifrado existente intacto; PBKDF2 y AES-GCM conservados. Las lecturas/escrituras API de esta versión apuntan solo a `radar-empleo-2.0`; token de prueba con clave local diferente. No se descifra ni publica ningún CV durante el desarrollo. |
 
 `sources/` y las otras copias locales del proyecto no se modifican.
@@ -87,7 +87,7 @@ No se incorporan CVs, credenciales, respaldos privados ni datos personales nuevo
 `.gitignore` protege rutas de respaldos, documentos y archivos privados habituales, pero no sustituye una revisión antes de publicar.
 Los tests usan exclusivamente registros ficticios y dominios `example.invalid`.
 
-La clave de almacenamiento original se conserva para compatibilidad. Para aislar pruebas de la versión estable, usar un origen local diferente y exportar un respaldo antes de importar datos reales.
+La clave original solo se lee para migrar; no se escriben nuevos CVs en claro. Para aislar pruebas de la versión estable se usa un origen diferente y exclusivamente datos ficticios.
 No conectar la bóveda para pruebas si no se desea modificar la copia cifrada de la rama de desarrollo.
 La sincronización mantiene la restricción del origen oficial de GitHub Pages; desde localhost se prueban solo respaldo y almacenamiento local, no escrituras GitHub reales.
 No incluir respaldos reales en capturas, fixtures, informes ni commits.

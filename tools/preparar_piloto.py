@@ -16,11 +16,18 @@ def once(text, old, new):
     return text.replace(old, new)
 
 
-def build(destination):
+def build(destination, protegido=False):
     destination = Path(destination).resolve()
     if destination.exists():
         raise ValueError('El destino debe ser nuevo para evitar mezclar datos')
     html = (ROOT / 'docs/index.html').read_text(encoding='utf-8')
+    if not protegido:
+        html = once(html, '<script src="pro-storage.js"></script>\n', '')
+        html = once(html, '<script src="pro-privacy.js"></script>\n', '')
+        html = once(html, 'if(globalThis.RadarProPrivacy) RadarProPrivacy.install();', '')
+        html, count = re.subn(r'^  if\(!globalThis\.RadarProPrivacy\).*\n', '', html, flags=re.M)
+        if count != 1:
+            raise ValueError('Cambió el arranque de privacidad; revisar el exportador')
     # Elimina preferencias personales completas, no solo los nombres visibles.
     original_profiles = re.findall(r"\{id:'([^']+)',nombre:'([^']+)'\}", re.search(r'const PERFILES=([^;]+);', html)[1])
     if len(original_profiles) != 2:
@@ -42,7 +49,8 @@ def build(destination):
         for old, new in [(pid.upper(), letter.upper()), (label, 'Perfil '+letter.upper()), (pid, 'perfil_'+letter)]:
             html = html.replace(old, new)
     html = re.sub(r'[a-zA-Z0-9-]+\.github\.io', 'example.invalid', html)
-    html = once(html, "const LS_KEY='radar-libre.v1';", "const LS_KEY='radar-piloto-ficticio.v1';")
+    demo_key = 'radar-piloto-cifrado-legacy.v1' if protegido else 'radar-piloto-ficticio.v1'
+    html = once(html, "const LS_KEY='radar-libre.v1';", "const LS_KEY='"+demo_key+"';")
     html = re.sub(r'<link[^>]*href="https://fonts[^>]+>\n?', '', html)
     policy = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
               "connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; "
@@ -51,7 +59,14 @@ def build(destination):
     html = once(html, '<script>\n\'use strict\';', '<script src="pilot-data.js"></script>\n<script>\n\'use strict\';')
     start = html.index('function cargarStore(){')
     end = html.index('\nlet STORE=cargarStore();', start)
-    html = html[:start] + "function cargarStore(){try{const s=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(s?.pilot===true)return normalizarStore(s);}catch(e){}return normalizarStore(window.RADAR_PILOT.store);}" + html[end:]
+    loader = "function cargarStore(){return normalizarStore(window.RADAR_PILOT.store);}"
+    if not protegido:
+        loader = "function cargarStore(){try{const s=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(s?.pilot===true)return normalizarStore(s);}catch(e){}return normalizarStore(window.RADAR_PILOT.store);}"
+    html = html[:start] + loader + html[end:]
+    if not protegido:
+        start = html.index('function guardarStore(){')
+        end = html.index('\nfunction PS(', start)
+        html = html[:start] + "function guardarStore(){try{localStorage.setItem(LS_KEY,JSON.stringify(STORE));return Promise.resolve(true);}catch(error){return Promise.reject(error);}}" + html[end:]
     html = once(html, "  try{ const r=await fetch('data/boveda.json?t='+Date.now(),{cache:'no-store'}); S.vault.remoteExists=r.ok; }catch(e){}", '')
     html = once(html, '<a class="btn small" href="community/">Edición Comunidad ↗</a>', '')
     html = html.replace('Preseleccionada · anuncio comprobado', 'Preseleccionada · simulación')
@@ -69,6 +84,8 @@ def build(destination):
             'cvs': {'demo': {'id': 'demo', 'nombre': 'CV FICTICIO DE PRUEBA', 'tipo': 'base', 'principal': True, 'contenido': cv}},
             'seguimiento': {}, 'manuales': {}, 'paquetes': {}}
     store = {'version': 1, 'pilot': True, 'perfiles': profiles}
+    if protegido:
+        del store['pilot']
     vacancies = []
     for i, (title, country, pay, status) in enumerate([
         ('Customer support', 'Dominican Republic', 15, 'accessible'),
@@ -89,7 +106,7 @@ def build(destination):
     destination.mkdir(parents=True)
     (destination / 'data').mkdir()
     (destination / 'index.html').write_text(html, encoding='utf-8')
-    for asset in ASSETS:
+    for asset in ASSETS + (('pro-storage.js', 'pro-privacy.js') if protegido else ()):
         content = (ROOT / 'docs' / asset).read_text(encoding='utf-8')
         if asset == 'shortlist.js':
             content = content.replace("'Anuncio identificado automáticamente; confirma el formulario al decidir postular.'", "'SIMULACIÓN: sin comprobación real.'")
@@ -103,5 +120,6 @@ def build(destination):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--destino', required=True)
+    parser.add_argument('--protegido', action='store_true', help='Incluye protección cifrada con perfiles ficticios; usar otro origen de prueba')
     args = parser.parse_args()
-    print(build(args.destino))
+    print(build(args.destino, args.protegido))

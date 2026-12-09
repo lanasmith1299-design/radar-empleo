@@ -58,3 +58,22 @@ el helper rechazó dos credenciales recién emitidas como vencidas. El sitio se
 registró con audiencia exclusiva del propietario, sin grupos ni visitantes,
 y quedó sin publicar. La vista previa local sí funciona. No cambiar la hora
 del dispositivo ni ampliar permisos para remediar este fallo.
+
+## Demostración posterior con cifrado Pro
+
+El bloqueo de alojamiento anterior se resolvió al recibir credenciales con una
+hora de vencimiento válida. Se publicó una demostración cifrada exclusiva del
+propietario, con perfiles anónimos y CVs ficticios, en un origen separado. No se
+modificó producción, el reloj ni los permisos de acceso. El sitio no tiene grupos
+ni visitantes invitados.
+
+`python tools/preparar_piloto.py --protegido --destino RUTA_NUEVA/build` incluye
+los módulos de protección Pro y permite probar crear contraseña, bloquear,
+desbloquear y recuperar respaldos de los perfiles ficticios. Los archivos de CV,
+claves de servicios y conexiones de IA continúan desactivados. La lista de acciones
+de protección permitidas es explícita y no habilita los botones de IA.
+
+El modo predeterminado del exportador conserva el piloto ficticio anterior y su
+almacenamiento de demostración. No debe usarse para CVs reales. La variante
+protegida debe servirse desde otro origen. Los detalles de cifrado, recuperación,
+compatibilidad y límites figuran en [SEGURIDAD-PRO.md](SEGURIDAD-PRO.md).

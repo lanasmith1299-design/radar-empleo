@@ -7,6 +7,10 @@ Incorpora rediseño responsive, Radar Intelligence, experiencia, elegibilidad po
 filtros salariales y matching explicable en el dispositivo sin API. Mantiene perfiles, IA,
 CVs, postulaciones, respaldos y bóveda cifrada existentes.
 
+Pro incorpora almacenamiento y respaldos locales cifrados, migración comprobada
+de la copia v1 y recuperación confirmada. Consulta [protección de datos Pro](SEGURIDAD-PRO.md).
+Los respaldos nuevos requieren la app 2.0; la importación de copias antiguas sigue disponible.
+
 Consulta [arquitectura, límites y pruebas de 2.0](RADAR-2.md). Las instrucciones históricas
 de instalación que siguen describen la versión estable; **no usarlas para publicar esta rama**.
 

@@ -35,6 +35,19 @@ class PilotTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pilot.once('ambiguous ambiguous', 'ambiguous', 'replacement')
 
+    def test_protected_preview_uses_anonymous_fixtures_and_loads_protection(self):
+        with tempfile.TemporaryDirectory() as root:
+            output=pilot.build(Path(root)/'protected', protegido=True)
+            html=(output/'index.html').read_text(encoding='utf-8')
+            self.assertTrue((output/'pro-storage.js').is_file())
+            self.assertTrue((output/'pro-privacy.js').is_file())
+            self.assertIn('RadarProPrivacy.install()',html)
+            self.assertNotIn("localStorage.setItem(LS_KEY,JSON.stringify(STORE))",html)
+            script=(output/'pilot-data.js').read_text(encoding='utf-8')
+            data=json.loads(script.removeprefix('window.RADAR_PILOT=').strip().removesuffix(';'))
+            self.assertNotIn('pilot',data['store'])
+            self.assertEqual(set(data['store']['perfiles']),{'perfil_a','perfil_b'})
+
 
 if __name__ == '__main__':
     unittest.main()
