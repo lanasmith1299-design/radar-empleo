@@ -9,7 +9,9 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ('index.html', 'theme.js', 'radar-2.css', 'intelligence.js',
           'intelligence-ui.js', 'job-evidence.js', 'shortlist.js', 'source-status.js',
-          'cv-adaptation.js', 'catalog-analysis.js', 'pro-storage.js', 'pro-privacy.js')
+          'cv-adaptation.js', 'application-flow.js', 'catalog-analysis.js', 'pro-storage.js', 'pro-privacy.js',
+          'app-install.js', 'sw.js', 'manifest.webmanifest', 'icons/radar-192.png',
+          'icons/radar-512.png', 'icons/radar-maskable-512.png', 'icons/apple-touch-icon.png')
 
 
 def public_data(path):
@@ -52,7 +54,7 @@ class ProHandler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path in ('/', '/index.html'):
             name = 'index.html'
-        elif path.lstrip('/') in ASSETS and path.count('/') == 1:
+        elif path.lstrip('/') in ASSETS:
             name = path[1:]
         elif path == '/data/vacantes.json':
             body = self.vacancy_data
@@ -63,8 +65,8 @@ class ProHandler(BaseHTTPRequestHandler):
             # No lista carpetas, sirve bóvedas, respaldos ni rutas del disco.
             self.send_error(404)
             return
-        mime = 'text/html' if name.endswith('.html') else 'text/css' if name.endswith('.css') else 'application/javascript'
-        self.resource((ROOT / 'docs' / name).read_bytes(), mime + '; charset=utf-8', head)
+        mime = {'.html':'text/html','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'}.get(Path(name).suffix,'application/javascript')
+        self.resource((ROOT / 'docs' / name).read_bytes(), mime + ('; charset=utf-8' if not name.endswith('.png') else ''), head)
 
     def resource(self, body, mime, head):
         self.send_response(200)

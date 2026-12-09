@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radar Empleo Pro 2.0 · Tu próxima oportunidad</title>
 <meta name="theme-color" content="#5344bd">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="app-install.js" defer></script>
 <script src="theme.js"></script>
 <style>
 /* Plan: herramienta de trabajo diario. Tinta verde-petróleo sobre papel frío, ámbar solo para marcar lo urgente.
@@ -153,12 +158,14 @@ details summary{cursor:pointer; font-weight:700}
 <script src="job-evidence.js"></script>
 <script src="shortlist.js"></script>
 <script src="cv-adaptation.js"></script>
+<script src="application-flow.js"></script>
 <script src="catalog-analysis.js"></script>
 <script src="source-status.js"></script>
 <script src="pro-storage.js"></script>
 <script src="pro-privacy.js"></script>
 </head>
 <body>
+<aside id="radar-app-controls" class="app-controls" aria-label="Instalación y conexión" hidden></aside>
 <div id="app"></div>
 <script>
 'use strict';
@@ -548,7 +555,7 @@ function vBanner(){
   const vacio=S.storeMissing?'<div class="banner">No encontramos datos guardados en este navegador. Si ya habías creado CVs o seguimiento, quizá estaban en otro perfil/dispositivo o se borraron los datos del sitio. Si tienes un respaldo, impórtalo desde Ajustes.</div>':'';
   const vault=S.vault.remoteExists&&!S.vault.unlocked?'<div class="banner">Hay una bóveda cifrada compartida. En Ajustes, conecta este navegador y desbloquéala antes de hacer cambios para cargar el progreso más reciente.</div>':'';
   if(S.dataError) return vault+vacio+'<div class="banner">Todavía no hay resultados del buscador diario. Cuando corra la primera búsqueda aparecerán aquí. Mientras, puedes agregar vacantes a mano.</div>';
-  return vault+vacio;
+  return vault+vacio+(S.feedOffline?'<div class="banner">Catálogo guardado sin conexión. Conserva su fecha original; no se han comprobado de nuevo las vacantes.</div>':'');
 }
 function vVista(){
   switch(S.tab){ case 'postular': return vPostular(); case 'cvs': return vCvs(); case 'evaluaciones': return vEval(); case 'reclutamiento': return vRec(); case 'perfil': return vPerfil(); default: return vVacantes(); }
@@ -706,7 +713,7 @@ function confirmar(titulo,texto,si,fn){ S.modal={tipo:'confirmar',titulo,texto,s
 
 /* ---------- Postular ---------- */
 function vPostular(){
-  const J=S.jobs.filter(j=>j.estado!=='excluida'&&!['rechazada','descartada'].includes(j.etapa)).sort((a,b)=>(a.prioridad||9)-(b.prioridad||9));
+  const J=S.jobs.filter(j=>j.estado!=='excluida'&&!['rechazada','descartada'].includes(j.etapa)&&(applicationAlreadySent(j)||intelligenceJob(j).revision?.status!=='closed'&&intelligenceJob(j).tipo_oportunidad!=='talent_pool'&&RadarEvidence.costs(intelligenceJob(j)).status!=='blocked')).sort((a,b)=>(a.prioridad||9)-(b.prioridad||9));
   const B=S.cvs.filter(c=>c.tipo!=='ajustado');
   if(!J.length) return '<div class="empty">No hay vacantes abiertas para preparar. Agrega una en Vacantes.</div>';
   if(!B.length) return '<div class="empty">Primero agrega un CV base en <button class="btn small" data-act="tab" data-id="cvs">Mis CVs</button>.</div>';
@@ -720,13 +727,13 @@ function vPostular(){
   (j.estado!=='verificada'?'<div class="note">Esta vacante aún está <strong>pendiente de verificar</strong>. Abre el anuncio original antes de enviar nada.</div>':'')+
   '<div class="muted small">La app prepara todo; la postulación la envías tú en el sitio del empleador.</div></div>'+
   '<div class="steps">'+
-  '<section class="card pad stack step"><div class="num">PASO 1</div><h3>CV adaptado a esta vacante</h3><p class="muted small" style="margin:0">Reordena y reescribe tu CV con las palabras de la vacante, usando solo datos reales. Se guarda en Mis CVs.</p><div class="row">'+busyBtn('cvaj',aj?'Volver a adaptar':'Adaptar mi CV','adaptar')+(aj?'<button class="btn" type="button" data-act="bajarDocx" data-id="'+esc(aj.id)+'">Descargar Word</button><button class="btn" type="button" data-act="bajarPdf" data-id="'+esc(aj.id)+'">Descargar PDF</button><button class="btn" type="button" data-act="copiarCv" data-id="'+esc(aj.id)+'">Copiar texto</button><button class="btn" type="button" data-act="editarCv" data-id="'+esc(aj.id)+'">Editar</button>':'')+'</div>'+live('cvaj')+
+  '<section class="card pad stack step"><div class="num">PASO 1</div><h3>CV adaptado a esta vacante</h3><p class="muted small" style="margin:0">Elige la copia local o la adaptación opcional con IA. El CV base se conserva; revisa siempre los datos y las brechas.</p>'+vApplicationLocal(j,S.post.cvId)+'<div class="row">'+busyBtn('cvaj',aj?'Adaptar otra vez con IA (opcional)':'Adaptar con IA (opcional)','adaptar')+(aj?'<button class="btn" type="button" data-act="bajarDocx" data-id="'+esc(aj.id)+'">Descargar Word</button><button class="btn" type="button" data-act="bajarPdf" data-id="'+esc(aj.id)+'">Descargar PDF</button><button class="btn" type="button" data-act="copiarCv" data-id="'+esc(aj.id)+'">Copiar texto</button><button class="btn" type="button" data-act="editarCv" data-id="'+esc(aj.id)+'">Editar</button>':'')+'</div>'+live('cvaj')+
   (aj?'<div class="grid2" style="align-items:start"><div class="paper">'+cvHTML(aj.contenido)+'</div><div class="stack">'+(p.cvNotas?'<div class="out">'+esc(p.cvNotas)+'</div>':'')+'</div></div>':'')+'</section>'+
   '<section class="card pad stack step"><div class="num">PASO 2</div><h3>Carta de presentación</h3><label class="f" for="carta-extra">Indicaciones extra (opcional)<input type="text" id="carta-extra" data-bind="cartaExtra:'+esc(j.id)+'" value="'+esc(dv('cartaExtra:'+j.id))+'" placeholder="Ej. que mencione mi disponibilidad inmediata"></label><div class="row">'+busyBtn('carta',p.carta?'Escribir otra versión':'Escribir carta','carta')+(p.carta?'<button class="btn" type="button" data-act="bajarCartaDocx">Descargar Word</button><button class="btn" type="button" data-act="bajarCartaPdf">Descargar PDF</button><button class="btn" type="button" data-act="copiarPk" data-k="carta">Copiar</button>':'')+'</div>'+live('carta')+
   (p.carta?'<textarea id="carta-txt" data-bind="carta:'+esc(j.id)+'" style="min-height:260px">'+esc(dv('carta:'+j.id,p.carta))+'</textarea><div class="row"><button class="btn small" type="button" data-act="guardarCarta">Guardar cambios</button></div>':'')+'</section>'+
   '<section class="card pad stack step"><div class="num">PASO 3</div><h3>Preguntas del formulario</h3><label class="f" for="preg">Pega las preguntas que te hace el formulario<textarea id="preg" data-bind="preg:'+esc(j.id)+'" placeholder="Ej. Why are you interested in this role? What are your salary expectations?">'+esc(dv('preg:'+j.id,p.preguntas||''))+'</textarea></label><div class="row">'+busyBtn('resp','Redactar respuestas','responder')+(p.respuestas?'<button class="btn" type="button" data-act="copiarPk" data-k="respuestas">Copiar</button>':'')+'</div>'+live('resp')+(p.respuestas?'<div class="out">'+esc(p.respuestas)+'</div>':'')+'</section>'+
   '<section class="card pad stack step"><div class="num">PASO 4</div><h3>Antes de enviar</h3>'+check.map(c=>'<label class="check" for="ck-'+c[0]+'"><input type="checkbox" id="ck-'+c[0]+'" data-change="check" data-k="'+c[0]+'" '+(ck[c[0]]?'checked':'')+'> <span>'+esc(c[1])+'</span></label>').join('')+
-  '<div class="row"><button class="btn primary" type="button" data-act="marcarPostulada">'+(EN_PROCESO.includes(j.etapa)?'Ya postulada el '+esc(fmtFecha(j.fechaPostulacion)||'—'):'Marcar como postulada')+'</button>'+(RadarEvidence.destination(intelligenceJob(j),j.url).url?'<a class="btn" href="'+esc(RadarEvidence.destination(intelligenceJob(j),j.url).url)+'" target="_blank" rel="noopener noreferrer">'+esc(RadarEvidence.destination(intelligenceJob(j),j.url).label)+'</a>':'')+'</div></section>'+
+  '<div class="row"><button class="btn primary" type="button" data-act="marcarPostulada">'+(applicationAlreadySent(j)?'Postulación registrada el '+esc(fmtFecha(j.fechaPostulacion)||'—'):'Marcar como postulada')+'</button>'+(RadarEvidence.destination(intelligenceJob(j),j.url).url?'<a class="btn" href="'+esc(RadarEvidence.destination(intelligenceJob(j),j.url).url)+'" target="_blank" rel="noopener noreferrer">'+esc(RadarEvidence.destination(intelligenceJob(j),j.url).label)+'</a>':'')+'</div></section>'+
   '</div>';
 }
 
@@ -742,7 +749,7 @@ function vCvs(){
     det='<article class="card pad stack"><div class="row between"><input type="text" id="cvn-'+esc(c.id)+'" data-bind="cvn:'+esc(c.id)+'" value="'+esc(dv('cvn:'+c.id,c.nombre))+'" aria-label="Nombre del CV" style="font-weight:700; max-width:420px"><div class="chips"><button class="chip" type="button" data-act="cvVista" aria-pressed="'+S.cvPreview+'">Vista</button><button class="chip" type="button" data-act="cvEditar" aria-pressed="'+(!S.cvPreview)+'">Editar</button></div></div>'+
     (S.cvPreview?'<div class="paper">'+cvHTML(dv('cvc:'+c.id,c.contenido))+'</div>':'<textarea class="code" id="cvc-'+esc(c.id)+'" data-bind="cvc:'+esc(c.id)+'">'+esc(dv('cvc:'+c.id,c.contenido))+'</textarea><p class="muted small" style="margin:0">Formato: <code># Nombre</code>, líneas de titular y contacto, <code>## SECCIÓN</code>, <code>### Cargo — Empresa</code>, una línea de fechas, viñetas con <code>- </code>, <code>**negrita**</code>.</p>')+
     '<div class="row"><button class="btn primary" type="button" data-act="guardarCvAct" data-id="'+esc(c.id)+'">Guardar</button><button class="btn" type="button" data-act="bajarDocx" data-id="'+esc(c.id)+'">Descargar Word</button><button class="btn" type="button" data-act="bajarPdf" data-id="'+esc(c.id)+'">Descargar PDF</button><button class="btn" type="button" data-act="copiarCv" data-id="'+esc(c.id)+'">Copiar texto</button><button class="btn" type="button" data-act="duplicarCv" data-id="'+esc(c.id)+'">Duplicar</button>'+(c.tipo!=='ajustado'&&!c.principal?'<button class="btn" type="button" data-act="principalCv" data-id="'+esc(c.id)+'">Usar como principal</button>':'')+'<button class="btn danger" type="button" data-act="borrarCv" data-id="'+esc(c.id)+'">Eliminar</button></div>'+
-    (c.tipo==='ajustado'&&c.vacanteId&&job(c.vacanteId)?'<div class="muted small">Adaptado para: '+esc(job(c.vacanteId).puesto)+' — '+esc(job(c.vacanteId).empresa)+'</div>':'')+
+    vCvApplicationActions(c)+(c.tipo==='ajustado'&&c.vacanteId&&job(c.vacanteId)?'<div class="muted small">Adaptado para: '+esc(job(c.vacanteId).puesto)+' — '+esc(job(c.vacanteId).empresa)+'</div>':'')+
     (c.tipo!=='ajustado'?'<div class="card pad stack" style="box-shadow:none; background:var(--surface-2)"><strong>Crear otra versión con IA</strong><div class="row">'+sel('cv-enfoque',enf,dv('enfoque',enf[0][0]),'data-bind="enfoque"')+busyBtn('variante','Crear versión','variante','data-id="'+esc(c.id)+'"')+'</div>'+live('variante')+'</div>':'')+
     '</article>';
   }
@@ -920,7 +927,7 @@ const ACT={
   copiarPk(el){ const id=el.dataset.id||S.post.jobId; const p=S.paquetes[id]||{}; const k=el.dataset.k; const v=k==='carta'?dv('carta:'+id,p.carta):p[k]; if(v) copiar(v); },
   bajarCartaDocx(){ const j=job(S.post.jobId); const p=S.paquetes[j.id]||{}; const t=dv('carta:'+j.id,p.carta); guardarArchivo(nombreArchivo('Carta '+(P().nombre||nombreP())+' '+(j.empresa||''))+'.docx',textoDocx(t)); },
   bajarCartaPdf(){ const j=job(S.post.jobId); const p=S.paquetes[j.id]||{}; const t=dv('carta:'+j.id,p.carta); guardarArchivo(nombreArchivo('Carta '+(P().nombre||nombreP())+' '+(j.empresa||''))+'.pdf',hacerPdf(String(t||'').split(/\n{2,}/).map(s=>({t:'para',s:s.replace(/\n/g,' ')})))); },
-  marcarPostulada(){ const j=job(S.post.jobId); if(!j||EN_PROCESO.includes(j.etapa)) return; guardarJob(j.id,{etapa:'postulada',fechaPostulacion:nowISO()}).then(()=>toast('Marcada como postulada. La verás en Reclutamiento.')).catch(()=>{}); },
+  marcarPostulada(){ const j=job(S.post.jobId); if(!j||applicationAlreadySent(j)) return; guardarJob(j.id,{etapa:'postulada',fechaPostulacion:nowISO()}).then(()=>toast('Marcada como postulada. La verás en Reclutamiento.')).catch(()=>{}); },
   selCv(el){ S.selCv=el.dataset.id; render(); },
   cvVista(){ S.cvPreview=true; render(); }, cvEditar(){ S.cvPreview=false; render(); },
   editarCv(el){ S.selCv=el.dataset.id; S.cvPreview=false; S.tab='cvs'; ls('tab','cvs'); render(); window.scrollTo(0,0); },
@@ -1052,7 +1059,7 @@ async function iniciar(){
   if(!globalThis.RadarProPrivacy){ document.getElementById('app').textContent='No se pudo cargar la protección local. Recarga la página; tus datos guardados no se han modificado.'; return; }
   pedirAlmacenamientoPersistente();
   construir(); render();
-  try{ const r=await fetch('data/vacantes.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); S.data=await r.json(); }
+  try{ const r=await fetch('data/vacantes.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); S.data=await r.json(); S.feedOffline=r.headers.get('X-Radar-Offline')==='1'; if(globalThis.RadarAppInstall){RadarAppInstall.state.catalogOffline=S.feedOffline;RadarAppInstall.refresh();} }
   catch(e){ S.dataError=String(e.message||e); }
   try{ const r=await fetch('data/boveda.json?t='+Date.now(),{cache:'no-store'}); S.vault.remoteExists=r.ok; }catch(e){}
   S.ready=true; construir(); render();

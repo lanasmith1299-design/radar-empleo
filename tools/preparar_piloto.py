@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ('theme.js', 'radar-2.css', 'intelligence.js', 'intelligence-ui.js',
-          'job-evidence.js', 'shortlist.js', 'source-status.js', 'cv-adaptation.js', 'catalog-analysis.js')
+          'job-evidence.js', 'shortlist.js', 'source-status.js', 'cv-adaptation.js', 'application-flow.js', 'catalog-analysis.js')
 
 
 def once(text, old, new):
@@ -21,6 +21,8 @@ def build(destination, protegido=False):
     if destination.exists():
         raise ValueError('El destino debe ser nuevo para evitar mezclar datos')
     html = (ROOT / 'docs/index.html').read_text(encoding='utf-8')
+    html = re.sub(r'<link rel="(?:manifest|apple-touch-icon)"[^>]*>\n|<script src="app-install.js" defer></script>\n', '', html)
+    html = html.replace('<aside id="radar-app-controls" class="app-controls" aria-label="Instalación y conexión" hidden></aside>\n', '')
     if not protegido:
         html = once(html, '<script src="pro-storage.js"></script>\n', '')
         html = once(html, '<script src="pro-privacy.js"></script>\n', '')

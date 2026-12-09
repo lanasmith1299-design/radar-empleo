@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Radar Empleo Pro",
+  "short_name": "Radar Pro",
+  "description": "Vacantes, CVs y seguimiento privado para Luz y Cristian.",
+  "lang": "es",
+  "start_url": "./#vacantes",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111423",
+  "theme_color": "#5344bd",
+  "prefer_related_applications": false,
+  "icons": [
+    {"src": "icons/radar-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/radar-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/radar-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Vacantes", "url": "./#vacantes"},
+    {"name": "Mis postulaciones", "url": "./#reclutamiento"},
+    {"name": "Mis CVs", "url": "./#cvs"}
+  ]
+}

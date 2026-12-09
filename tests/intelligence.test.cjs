@@ -66,6 +66,7 @@ function appContext(privacy=false){
   vm.runInContext(fs.readFileSync('docs/job-evidence.js','utf8'),context);
   vm.runInContext(fs.readFileSync('docs/shortlist.js','utf8'),context);
   vm.runInContext(fs.readFileSync('docs/cv-adaptation.js','utf8'),context);
+  vm.runInContext(fs.readFileSync('docs/application-flow.js','utf8'),context);
   vm.runInContext(fs.readFileSync('docs/catalog-analysis.js','utf8'),context);
   vm.runInContext(fs.readFileSync('docs/source-status.js','utf8'),context);
   const html=fs.readFileSync('docs/index.html','utf8'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
@@ -177,4 +178,12 @@ test('preparing a local version encrypts it, preserves the master and profile se
   await vm.runInContext(`(async()=>{render=()=>{};window.scrollTo=()=>{};await RadarProPrivacy.controller.create('synthetic four long words only','synthetic four long words only');})()`,context);
   adaptationFixture(context);
   await vm.runInContext(`(async()=>{const target=S.jobs[0],before=JSON.stringify(STORE.perfiles.luz.cvs.master),second=JSON.stringify(STORE.perfiles.cristian);const id=await prepareCvAdaptation(target.id);if(JSON.stringify(STORE.perfiles.luz.cvs.master)!==before||JSON.stringify(STORE.perfiles.cristian)!==second)throw Error('master or second profile changed');const adjusted=STORE.perfiles.luz.cvs[id];if(adjusted.tipo!=='ajustado'||adjusted.baseId!=='master'||adjusted.contenido.toLowerCase().includes('zendesk'))throw Error('unsafe draft');if(localStorage.getItem(RadarProStorage.KEY).includes('Synthetic Person'))throw Error('plaintext persisted');if(STORE.perfiles.luz.seguimiento.synthetic.etapa!=='por_revisar')throw Error('stage changed');if(cvAdaptationAssessment(target).status!=='draft')throw Error('draft not associated');const again=JSON.stringify(STORE);let rejected=false;try{await prepareCvAdaptation(target.id);}catch{rejected=true;}if(!rejected||JSON.stringify(STORE)!==again)throw Error('duplicate copy');STORE.perfiles.luz.cvs.master.contenido+=' A confirmed fact.';construir();if(cvAdaptationAssessment(target).status!=='needed')throw Error('base changes missed');STORE.perfiles.luz.cvs.master.contenido=JSON.parse(before).contenido;construir();if(cvAdaptationAssessment({...target,descripcion:target.descripcion+' Updated requirements.'}).status!=='needed')throw Error('vacancy changes missed');})()`,context);
+});
+
+
+test('application CV copy and review stay local, reuse matching drafts and expire after edits',async()=>{
+ const context=appContext(true);
+ await vm.runInContext(`(async()=>{render=()=>{};window.scrollTo=()=>{};await RadarProPrivacy.controller.create('synthetic four long words only','synthetic four long words only');})()`,context);
+ adaptationFixture(context);
+ await vm.runInContext(`(async()=>{toast=()=>{};const target=S.jobs[0],base=STORE.perfiles.luz.cvs.master.contenido;STORE.perfiles.luz.manuales[target.id]=target;const id=await prepareApplicationCv(target.id,'master');if(STORE.perfiles.luz.cvs.master.contenido!==base)throw Error('master changed');await reviewApplicationCv(target.id);if(!applicationCvReviewed(target))throw Error('review not saved');await prepareApplicationCv(target.id,'master');if(Object.values(PS().cvs).filter(c=>c.tipo==='ajustado').length!==1)throw Error('duplicate draft');PS().cvs[id].contenido+=' A verified correction.';construir();if(applicationCvReviewed(target))throw Error('review survived an edit');if(!applicationAlreadySent({etapa:'empleada'}))throw Error('completed hiring can move backwards');if(Object.keys(STORE.perfiles.cristian.cvs).length!==1)throw Error('other profile changed');})()`,context);
 });

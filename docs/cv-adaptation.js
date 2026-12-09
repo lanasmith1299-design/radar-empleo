@@ -49,9 +49,11 @@ function cvAdaptationDraft(master,assessment){
   }
   return lines.join('\n');
 }
-async function prepareCvAdaptation(jobId){
+async function prepareCvAdaptation(jobId,options={}){
   if(!RadarProPrivacy.controller?.state.open)throw new Error('Desbloquea tus datos para preparar una copia.');
-  const pid=S.pid,job=S.jobs.find(item=>item.id===jobId),assessment=job&&cvAdaptationAssessment(job);
+  const pid=S.pid,job=S.jobs.find(item=>item.id===jobId);let assessment=job&&cvAdaptationAssessment(job);
+  if(options.baseId&&job&&(job.estado==='excluida'||intelligenceJob(job).perfiles?.[S.pid]?.estado==='excluida'||intelligenceJob(job).revision?.status==='closed'||intelligenceJob(job).tipo_oportunidad==='talent_pool'||RadarEvidence.costs(intelligenceJob(job)).status==='blocked'||RadarIntelligence.analyze(intelligenceJob(job),intelligenceState().country).geography.status==='ineligible'))throw Error('La oferta tiene una incompatibilidad explícita.');
+  if(options.baseId&&job){const master=S.cvs.find(item=>item.id===options.baseId&&item.tipo!=='ajustado');if(master){const raw=intelligenceJob(job),result=RadarIntelligence.match(raw,master.contenido,intelligenceProfile());assessment={status:'needed',master,missing:result.missing,found:result.found,baseRevision:cvAdaptationStamp(master.contenido),jobRevision:applicationJobStamp(job)};}}
   if(!assessment||assessment.status!=='needed')throw new Error('La vacante o el CV cambiaron. Revisa el aviso actualizado.');
   if(S.d['cvc:'+assessment.master.id]!==undefined)throw new Error('Guarda primero los cambios pendientes del CV maestro.');
   const task=pid+':'+jobId;if(cvAdaptationBusy.has(task))throw new Error('La copia de esta vacante ya se está preparando.');

@@ -24,13 +24,28 @@ anterior local. Consulta [seguridad y recuperación](SEGURIDAD-COMUNIDAD.md) ant
 no hay sincronización automática ni recuperación de contraseñas olvidadas.
 
 La prioridad de entrega es Pro para Luz y Cristian. La apertura a Comunidad y los
-instaladores se posponen hasta comprobar el flujo personal con búsquedas reales.
+instaladores nativos se posponen. El piloto PWA personal se prepara y valida antes de esa ampliación.
 
-### Cobertura ampliada: 21 fuentes
+### Piloto instalable Pro para PC y preparación móvil
+
+Pro incorpora manifiesto PWA, iconos, instalación desde navegadores compatibles,
+catálogo público guardado para uso sin conexión y actualización explícita con los
+datos bloqueados. Los CVs siguen en el almacenamiento cifrado existente; no se
+guardan en la caché de la app ni en el paquete. La preparación de postulación tiene
+una copia local del CV sin IA, revisión por versión y descarga de texto sin conexión.
+
+El paquete de prueba para Windows/Linux se genera con
+`python tools/preparar_instalable.py --destino test-results/mi-paquete`.
+Su primer arranque local requiere Python 3.10 o posterior. Es una app web instalable,
+no un instalador nativo firmado. Android/iOS conservan esta misma base, pero faltan
+un enlace HTTPS autorizado y pruebas en teléfonos físicos. Instalar no sincroniza
+los datos entre navegadores ni dispositivos. Véanse los detalles en [RADAR-2.md](RADAR-2.md).
+
+### Cobertura ampliada: 27 consultas configuradas
 
 Se conservan las ocho fuentes del buscador y se añaden Arbeitnow, Jobspresso, SupportYourApp, Boldr,
 Wing Assistant, 5CA, Canonical, GitLab, Customer.io, WeTravel, Pavago, FreedUp y HireHawk.
-La ampliación reúne dos bolsas y once empleadores directos. Todas pasan por las reglas existentes; no se presume elegibilidad en RD
+La ampliación inicial reunió dos bolsas y once empleadores directos. Se añaden Mercor directo, Globaltize/Torre, Cyberbacker/Torre y tres portales corporativos de descubrimiento; estos últimos pueden no exponer anuncios extraíbles. Todas pasan por las reglas existentes; no se presume elegibilidad en RD
 por decir LATAM, Worldwide o remoto. Ver [fuentes, pruebas y límites](FUENTES.md).
 
 La pantalla de vacantes incluye diagnóstico por fuente y filtro de procedencia. Las fuentes pueden

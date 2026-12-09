@@ -39,3 +39,8 @@ input,select,textarea{min-height:42px}input[type=checkbox],input[type=radio]{min
   .intelligence-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
   .list{max-height:none;overflow:visible}
 }
+
+.app-controls{padding:8px 20px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:13px;color:var(--ink)}
+.app-controls p{margin:7px 0;max-width:1000px}
+.app-controls[hidden]{display:none}
+@media(max-width:640px){.app-controls{padding:8px 14px}.app-controls .btn{min-height:36px}}

@@ -14,8 +14,13 @@ no se presupone que ambos reciban automáticamente los mismos mensajes.
 ## Prioridad y uso de recursos
 
 La prioridad actual es Pro para Luz y Cristian: búsquedas y postulación reales.
-La apertura de Comunidad y los instaladores se posponen. No repetir auditorías
+La apertura de Comunidad y los instaladores nativos se posponen. El piloto PWA personal continúa. No repetir auditorías
 completas cuando un reporte reciente o una prueba aislada permite resolver el caso.
+
+Actualización 9 dic 2026: el usuario priorizó cerrar el flujo personal y preparar la
+versión instalable antes de Comunidad. Se prepara el piloto PWA y paquete local para
+PC; no se autoriza por ello publicar producción, fusionar main, subir CVs ni abrir
+Comunidad. El enlace HTTPS móvil y las pruebas físicas siguen pendientes.
 
 - Integración trabaja en los conectores, reglas, pruebas y compatibilidad. Las
   comprobaciones de red se limitan a fuentes cambiadas; los textos ya consultados
