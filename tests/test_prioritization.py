@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'buscador'))
 search = importlib.import_module('buscar')
 proof = importlib.import_module('verification')
 extra = importlib.import_module('extra_sources')
-BODY = 'Fully remote. No experience required. English and Spanish. Email and tickets. USD 20/hour. '+ 'Maintain accurate records and process billing documents in Excel with attention to detail. '*12
+BODY = 'Fully remote. No experience required. English and Spanish. Email and tickets. BYOD. USD 20/hour. '+ 'Maintain accurate records and process billing documents in Excel with attention to detail. '*12
 
 
 def job(company, location='Dominican Republic', url=None):

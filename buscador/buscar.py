@@ -144,6 +144,9 @@ CONTEXTO_PAGO = re.compile(r"salary|pay|compensation|rate|wage|per hour|hourly|/
 
 
 def _num(s, k):
+    # Decimal comma is meaningful in abbreviated amounts (35,3k).
+    if k and re.fullmatch(r"\d+,\d{1,2}", s):
+        s = s.replace(",", ".")
     n = float(s.replace(",", ""))
     return n * 1000 if k else n
 
@@ -161,7 +164,7 @@ def pago_desde_texto(texto, exigir_contexto=False):
             continue
         if re.search(r"stipend|bonus|equipment|referral|reimburse", antes[-40:] + cola):
             continue
-        nums = [_num(m.group(1), m.group(2))]
+        nums = [_num(m.group(1), m.group(2) or m.group(4))]
         if m.group(3):
             nums.append(_num(m.group(3), m.group(4) or m.group(2)))
         contexto = cola + " " + antes[-25:]
@@ -589,6 +592,30 @@ def _requisitos(texto, patron):
     return obligatorios, dudosos
 
 
+def evaluar_equipo(descripcion):
+    t = norm(descripcion)
+    original = t
+    # Negation of fees is not a fee. Optional reimbursements are not automatically mandatory.
+    t = re.sub(r"\b(?:no|without|zero) (?:upfront |mandatory )?(?:fees?|charges?|costs?|deposits?)\b", " ", t)
+    t = re.sub(r"\b(?:no need to|not required to|do not need to|never need to) (?:purchase|buy|pay for) (?:your own |the )?(?:equipment|laptop|computer|software|licenses?)\b", " ", t)
+    riesgos = (
+        r"\b(?:purchase|buy|pay for) (?:your own |the |required )?(?:equipment|laptop|computer|software|licenses?)\b",
+        r"\b(?:equipment|laptop|computer) (?:purchase|payment) (?:is )?required\b",
+        r"\b(?:equipment|laptop|computer) (?:costs?|expenses?) (?:will be |are )?reimbursed (?:after|later|upon)\b",
+        r"\b(?:send|mail|issue) (?:you )?(?:a )?check (?:to|for) (?:buy|purchase|equipment)\b",
+        r"\b(?:refundable |security )?deposit (?:is )?required\b",
+        r"\b(?:you (?:must|will need to|are required to) |candidates? (?:must|will need to|are required to) |(?:applicant|candidate) (?:is |are )?)(?:pay for|cover|responsible for) (?:shipping|customs|training|background checks?)\b",
+        r"\b(?:onboarding|activation|registration|processing|training) fee (?:is )?required\b",
+    )
+    for patron in riesgos:
+        m = re.search(patron, t)
+        if m:
+            return "no cumple", "Desembolso o compra exigida: " + m.group(0)
+    if re.search(r"\b(?:bring your own device|byod|own (?:computer|laptop|equipment)|company[- ](?:provided|issued) (?:equipment|laptop|computer)|(?:equipment|laptop|computer) (?:is )?provided (?:at no cost|free of charge)|(?:equipment|laptop|computer) (?:is )?shipped directly|(?:employer|company) (?:covers|pays) 100% of equipment costs)\b", original):
+        return "cumple", "Equipo propio o cubierto directamente; no se detecta adelanto"
+    return "no se sabe", "No consta cómo se cubren equipo y gastos iniciales"
+
+
 def evaluar(v, perfil, comunes):
     titulo = " " + norm(v["puesto"]) + " "
     texto = norm(" ".join([v["puesto"], v.get("categoria", ""), v.get("tipo", ""), v["descripcion_txt"]]))
@@ -607,11 +634,14 @@ def evaluar(v, perfil, comunes):
         filtro.append(regla("Tipo de puesto", "no cumple", "El título no parece de los puestos que buscas"))
         duras.append("tipo de puesto")
 
-    # voz
-    voz = contiene(texto, perfil["voz_no"])
-    if voz and contiene(texto, comunes.get("sin_voz_marcas", [])):
-        # el anuncio aclara que no hay llamadas: solo cuentan las señales fuertes
-        voz = [x for x in voz if x in comunes.get("voz_fuerte", [])]
+    # Remove explicit negated voice phrases before searching for actual duties.
+    texto_voz = texto
+    for marca in sorted(comunes.get("sin_voz_marcas", []), key=len, reverse=True):
+        texto_voz = re.sub(r"\b" + re.escape(norm(marca)) + r"\b", " ", texto_voz)
+    voz = contiene(texto_voz, perfil["voz_no"])
+    voz.extend(m.group(0) for m in re.finditer(
+        r"\b(?:answer(?:ing)?|handle|handling|take|taking|make|making|receive|receiving) (?:the )?(?:incoming |outgoing |customer )?(?:phones?|telephone calls)\b",
+        texto_voz))
     if voz:
         filtro.append(regla("Sin llamadas", "no cumple", "Menciona: " + ", ".join(voz[:3])))
         duras.append("incluye llamadas")
@@ -705,8 +735,17 @@ def evaluar(v, perfil, comunes):
         filtro.append(regla("Idiomas", "no cumple", "Pide " + ", ".join(malos[:2])))
         duras.append("pide " + malos[0])
 
+    # Equipo y gastos iniciales: independiente de elegibilidad y verificación.
+    equipo_estado, equipo_detalle = evaluar_equipo(v["descripcion_txt"])
+    filtro.append(regla("Equipo / cero adelantos", equipo_estado, equipo_detalle))
+    if equipo_estado == "no cumple":
+        duras.append("gasto inicial obligatorio")
+    elif equipo_estado == "no se sabe":
+        dudas.append("confirmar equipo sin gastos iniciales")
+
     # señales de estafa y empresas excluidas
-    estafa = contiene(texto, comunes["pago_ilegal"])
+    texto_estafa = re.sub(r"\b(?:no|without|zero) (?:upfront |mandatory )?(?:registration fee|training fee|starter kit|pay to apply)\b", " ", texto)
+    estafa = contiene(texto_estafa, comunes["pago_ilegal"])
     if estafa:
         filtro.append(regla("Sin pagos ni estafas", "no cumple", "Menciona: " + estafa[0]))
         duras.append("posible estafa")
