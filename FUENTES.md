@@ -56,6 +56,27 @@ fuentes configuradas con datos ficticios y sin red ni avisos. Las nuevas pruebas
 cubren el cupo de detalles de Workable y el falso positivo de comunicación oral.
 No se publica el cambio en producción ni se actualiza el piloto ficticio alojado.
 
+## Países explícitos y reducción de dudas
+
+Se incorporan Filipinas, Sudáfrica y Sri Lanka, con sus nombres en inglés y los
+alias españoles aplicables, al mismo vocabulario de Python y del navegador.
+Antes, una lista limitada a esos países podía quedar como elegibilidad desconocida.
+Ahora se excluye para RD y recibe menor prioridad en las descargas limitadas de
+Workable. Si RD también figura en la lista, se conserva su elegibilidad; una
+restricción de residencia explícita en la descripción mantiene su precedencia.
+Los nombres de países aún no reconocidos siguen como desconocidos, sin aprobarse.
+
+Se reevalúan los 156 anuncios públicos ya guardados de la prueba anterior sin
+peticiones de red, sin cambiar la fecha de comprobación original y sin acceder a
+CVs. En esa instantánea, las dudas de Luz pasan de 26 a 8 y las de Cristian de 5 a 1;
+los casos restantes siguen fuera de recomendaciones. Esto reduce falsos pendientes,
+no crea oportunidades ni certifica de nuevo los anuncios. Los archivos protegidos
+permanecen intactos. Reporte local ignorado: `test-results/reevaluacion-geografia-05.json`.
+
+Validación: 48 grupos Python y 36 Node aprobados. Se cubren listas extranjeras,
+listas mixtas con RD, restricción de residencia, selección del propio país y el
+orden de prioridad de detalles. No hay despliegue ni cambio del historial público.
+
 ## Primera ampliación: diez fuentes adicionales
 
 | Fuente | Acceso de lectura | Alcance y límites |

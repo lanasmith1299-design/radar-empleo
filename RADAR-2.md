@@ -128,11 +128,11 @@ No se añade Playwright como dependencia obligatoria ni se requiere para la vali
 
 ## Límites y validaciones pendientes
 
-- Los tests de búsqueda y comprobación de originales usan fixtures y respuestas simuladas; falta comprobar disponibilidad actual de las APIs y publicaciones en una ejecución real de esta rama sin avisos.
+- Las pruebas automatizadas usan fixtures. Las ejecuciones reales aisladas de fuentes y originales, sus resultados parciales y la reevaluación sin red se documentan en [FUENTES.md](FUENTES.md); no se han probado CVs privados ni formularios completos.
 - Países y estados reconocidos forman un vocabulario finito, no un motor migratorio. Por ahora se reconocen algunos estados habituales; restricciones no reconocidas deben revisarse manualmente. No se deduce permiso laboral de residencia.
 - Clasificación y matching son heurísticos, no semánticos ni una garantía ATS. Pueden no entender negaciones, requisitos complejos, equivalencias, traducciones o términos fuera del vocabulario. Se exige abrir anuncio y formulario.
 - Los años relevantes confirmados se guardan solo en este dispositivo por perfil; filtros y selección de CV son temporales. No se añaden datos personales al JSON público ni se cambia el esquema de respaldo.
 - Una oferta con buen matching puede quedar bloqueada geográficamente. Nunca se etiqueta como verificada por el algoritmo.
 - No se prueban envíos reales de ntfy, llamadas reales de Gemini/Ollama, descarga real de Word/PDF ni sincronización GitHub autenticada: se preserva su implementación y no se utilizan secretos.
 - Prueba Android realizada en viewport de escritorio; pendiente comprobación en teléfono físico y revisión manual de flujos con CVs privados.
-- La validación remota en Actions debe comprobarse después de subir la rama. Nada de esto autoriza merge ni producción.
+- La validación remota en Actions se comprueba para cada commit de desarrollo publicado. Nada de esto autoriza merge ni producción.

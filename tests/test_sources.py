@@ -135,6 +135,14 @@ class AdditionalSourcesTests(unittest.TestCase):
         self.assertTrue(verification.has_original(next(j for j in jobs if j['puesto']=='Billing Specialist')))
         self.assertFalse(verification.has_original(next(j for j in jobs if j['puesto']=='Software Engineer')))
 
+    def test_workable_country_restrictions_do_not_consume_priority_ahead_of_possible_rd_roles(self):
+        for location in ['Philippines', 'South Africa', 'Sri Lanka']:
+            foreign = {'puesto': 'Billing Specialist', 'ubicacion': location}
+            possible = {'puesto': 'Billing Specialist', 'ubicacion': 'LATAM'}
+            explicit = {'puesto': 'Billing Specialist', 'ubicacion': 'Dominican Republic'}
+            self.assertLess(extra.workable_detail_priority(explicit), extra.workable_detail_priority(possible))
+            self.assertLess(extra.workable_detail_priority(possible), extra.workable_detail_priority(foreign))
+
     def test_malformed_feeds_are_errors_not_healthy_empty_sources(self):
         sources = extra.build_sources(fetcher({key: {} for key in fixtures()}), CONFIG)
         for name in ['Arbeitnow', 'SupportYourApp', 'Wing Assistant', 'Canonical', 'WeTravel']:

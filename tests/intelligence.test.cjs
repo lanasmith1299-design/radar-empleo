@@ -24,6 +24,12 @@ test('specific country / territory, region ambiguity and exclusion precedence',(
   assert.equal(radar.geography('LATAM: Mexico, Colombia','').status,'ineligible');
   assert.equal(radar.geography('Worldwide (excluding United States)','').status,'review');
   assert.equal(radar.geography('Remote – California only','').status,'ineligible');
+  for(const [name,code] of [['Philippines','PH'],['Filipinas','PH'],['South Africa','ZA'],['Sudáfrica','ZA'],['Sri Lanka','LK']]){
+    assert.equal(radar.geography(name,'').status,'ineligible');
+    assert.equal(radar.geography('Worldwide','Must be based in '+name).status,'ineligible');
+    assert.equal(radar.geography(name,'',code).status,'eligible');
+    assert.equal(radar.geography('Dominican Republic, '+name,'').status,'eligible');
+  }
 });
 test('currency and payment period do not imply USD or exchange rates',()=>{
   const pay=radar.salary({pago:'USD 48k–50k annually'});

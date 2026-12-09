@@ -44,6 +44,12 @@ class IntelligenceTests(unittest.TestCase):
                  ('Worldwide', 'Must be based in United States', 'DO', 'ineligible'),
                  ('Dominican Republic', 'Except Dominican Republic', 'DO', 'ineligible'),
                  ('', '', 'DO', 'unknown')]
+        for name, code in [('Philippines', 'PH'), ('Filipinas', 'PH'),
+                           ('South Africa', 'ZA'), ('Sudáfrica', 'ZA'), ('Sri Lanka', 'LK')]:
+            cases.extend([(name, '', 'DO', 'ineligible'),
+                          ('Worldwide', 'Must be based in ' + name, 'DO', 'ineligible'),
+                          (name, '', code, 'eligible'),
+                          ('Dominican Republic, ' + name, '', 'DO', 'eligible')])
         for location, description, country, expected in cases:
             with self.subTest(location=location, country=country):
                 self.assertEqual(intel.geography(location, description, country)['status'], expected)

@@ -17,6 +17,8 @@ COUNTRIES = {
     'UY': ['uruguay'], 'GT': ['guatemala'], 'SV': ['el salvador'],
     'HN': ['honduras'], 'NI': ['nicaragua'], 'VE': ['venezuela'],
     'CU': ['cuba'], 'HT': ['haiti'], 'TT': ['trinidad and tobago'],
+    'PH': ['philippines', 'filipinas'], 'ZA': ['south africa', 'sudafrica'],
+    'LK': ['sri lanka'],
 }
 CATEGORIES = {
     'orders': ['order entry', 'order processing', 'order management'],
