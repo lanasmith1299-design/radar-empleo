@@ -83,3 +83,23 @@ sus datos históricos. Pruebas: `tests/test_reported_filters.py` y
 
 `main`, GitHub Pages de producción y la apertura del piloto a la comunidad
 requieren autorización explícita. Los CVs siguen fuera del repositorio público.
+
+
+Actualización local 10 dic 2026: se añadió foto opcional por perfil, cifrada con
+la misma bóveda, con vista de CV y exportación PDF/Word. No hay fotos reales
+en el código ni se ha publicado producción. La carga de fotos reales la realiza
+el usuario en su propio navegador; las pruebas automatizadas usan imágenes ficticias.
+
+Validación posterior del 10 dic: corregida una carrera en la descarga Word al
+cambiar de perfil durante la carga de la librería. Se probaron ambos perfiles,
+respaldo/recuperación cifrada de fotos, eliminación, opción sin foto, error de
+guardado y conservación del texto en PDF/Word. Pasaron 63 pruebas Python,
+59 Node y los flujos de navegador de fotos y de PWA. El PDF y la vista móvil se
+inspeccionaron visualmente; Word se validó por estructura y foto incrustada,
+pendiente revisión visual en un editor. El paquete local actualizado conserva
+el catálogo con su fecha original y excluye archivos privados.
+
+Prioridad confirmada: Android primero, flujo personal antes de Comunidad.
+Falta habilitar un origen HTTPS de prueba con autorización y comprobar la
+instalación/recuperación/exportación en un teléfono Android real. No presentar
+el ZIP de PC como APK ni dar la prueba física del teléfono por completada.

@@ -162,3 +162,28 @@ Las reglas de la IA (para analizar vacantes y escribir) están en la app, en **A
 | Perdí mis datos del teléfono | Importa tu último respaldo. Borrar los datos del navegador borra los de la app. |
 
 Vacantes cortesía de [Remotive](https://remotive.com), [Himalayas](https://himalayas.app), [Jobicy](https://jobicy.com), [Remote OK](https://remoteok.com), [We Work Remotely](https://weworkremotely.com), [Working Nomads](https://www.workingnomads.com) y [Sagan Recruitment](https://saganrecruitment.com). Cada vacante enlaza a su anuncio original.
+
+
+### Foto privada en Pro
+
+En Ajustes se puede elegir una foto JPG, PNG o WebP para el perfil activo.
+La aplicación prepara una copia pequeña y la guarda dentro de los datos
+cifrados; no se incluye una foto personal en el repositorio ni en el instalable.
+La foto puede mostrarse en los CV y en sus descargas Word y PDF, o desactivarse
+sin borrarla del perfil. Las copias de texto se mantienen sin imagen.
+El perfil de la otra persona no se modifica.
+
+Validación del 10 de diciembre de 2026: pruebas aisladas con imágenes y CVs
+ficticios de ambos perfiles. Se comprobó carga, reapertura, ocultar/eliminar,
+respaldo y recuperación cifrada, rechazo de imágenes inválidas y conservación
+del texto. Word captura la foto al iniciar la descarga, antes de cargar su
+librería, para evitar mezclar fotos si se cambia de perfil durante la espera.
+Se verificaron los archivos internos de Word y se revisaron visualmente el PDF
+con/sin foto y la vista móvil. No está validado visualmente Word en un editor
+de escritorio en este entorno; falta la comprobación final del usuario.
+
+Pasaron 63 pruebas Python, 59 pruebas Node y los flujos de navegador de fotos
+y de PWA. Estos flujos usan un navegador aislado; no acceden a datos reales.
+Android es la primera plataforma móvil pendiente: la PWA está preparada,
+pero falta una dirección HTTPS de prueba autorizada y validarla en un teléfono
+real. El ZIP local es para PC y no contiene un APK, CVs ni fotos personales.

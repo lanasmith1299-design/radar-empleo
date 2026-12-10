@@ -239,6 +239,45 @@ function estructura(md){
   });
   return out;
 }
+/* Optional portrait remains inside each profile's encrypted state. */
+let fotoCargaSecuencia=0;
+function fotoPerfilActual(){
+  const f=P().foto;
+  return f&&f.tipo==='image/jpeg'&&f.ancho===512&&f.alto===512&&typeof f.datos==='string'&&f.datos.length<=450000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(f.datos)?f:null;
+}
+function fotoParaCv(){return P().fotoEnCv===false?null:fotoPerfilActual();}
+function fotoBytes(f){return Uint8Array.from(atob(f.datos.split(',')[1]),c=>c.charCodeAt(0));}
+function vFotoPerfil(){
+  const f=fotoPerfilActual();
+  return '<section class="profile-photo-panel" aria-label="Foto del perfil"><div class="row">'+(f?'<img class="profile-photo-preview" src="'+esc(f.datos)+'" width="88" height="88" alt="Foto de '+esc(nombreP())+'" style="object-fit:cover;border-radius:12px">':'')+'<div class="stack"><strong>Foto del perfil y del CV</strong><label class="btn" for="pf-foto">'+(f?'Cambiar foto':'Elegir foto')+'<input id="pf-foto" type="file" accept="image/jpeg,image/png,image/webp" data-change="fotoPerfil" hidden></label>'+(f?'<button class="btn small" type="button" data-act="quitarFotoPerfil">Quitar foto</button>':'')+'</div></div><p class="muted small">La foto se guarda con tus datos cifrados. Usa una foto cuadrada; admite JPG, PNG o WebP de hasta 8 MB.</p>'+(f?'<label class="check"><input type="checkbox" id="pf-foto-cv" data-change="fotoEnCv" '+(P().fotoEnCv!==false?'checked':'')+'> Mostrar mi foto en la vista y en las descargas PDF y Word de mis CV</label><p class="muted small">Puedes desactivarla para descargar un CV sin foto. Copiar o descargar texto conserva solo el texto.</p>':'')+'</section>';
+}
+function fotoPerfilAbierto(){if(!globalThis.RadarProPrivacy?.controller?.state.open)throw new Error('Desbloquea tus datos antes de cambiar la foto.');}
+async function guardarFotoPatch(patch,pid=S.pid,expected=PS().perfil){
+  fotoPerfilAbierto();if(S.pid!==pid||PS().perfil!==expected)throw new Error('Cambiaste de perfil. Selecciona de nuevo la foto.');
+  const previous=JSON.parse(JSON.stringify(expected)),stamp=STORE.sync.perfiles[pid].perfil;
+  Object.assign(expected,patch);STORE.sync.perfiles[pid].perfil=Date.now();
+  try{await cambiado();toast('Foto del perfil guardada.');}
+  catch(error){if(STORE.perfiles[pid]?.perfil===expected){STORE.perfiles[pid].perfil=previous;STORE.sync.perfiles[pid].perfil=stamp;construir();render();}throw error;}
+}
+async function cargarFotoPerfil(input){
+  fotoPerfilAbierto();const file=input.files?.[0];input.value='';if(!file)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)throw new Error('Elige una foto JPG, PNG o WebP de hasta 8 MB.');
+  const pid=S.pid,expected=PS().perfil,sequence=++fotoCargaSecuencia,url=URL.createObjectURL(file);let image;
+  try{image=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('No se pudo abrir esta foto.'));im.src=url;});}
+  finally{URL.revokeObjectURL(url);}
+  if(sequence!==fotoCargaSecuencia)return;
+  if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>40000000)throw new Error('La foto tiene dimensiones no admitidas.');
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;const ctx=canvas.getContext('2d');if(!ctx)throw new Error('No se pudo preparar la foto.');
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,512,512);const scale=Math.min(512/image.naturalWidth,512/image.naturalHeight),w=Math.round(image.naturalWidth*scale),h=Math.round(image.naturalHeight*scale);ctx.drawImage(image,(512-w)/2,(512-h)/2,w,h);
+  const datos=canvas.toDataURL('image/jpeg',.88);if(datos.length>450000)throw new Error('La foto sigue siendo muy grande. Elige una imagen más sencilla.');
+  await guardarFotoPatch({foto:{tipo:'image/jpeg',ancho:512,alto:512,datos,actualizada:nowISO()},fotoEnCv:true},pid,expected);
+}
+function instalarFotoPerfil(){
+  CHANGE.fotoPerfil=input=>cargarFotoPerfil(input).catch(error=>toast(error.message,'bad'));
+  CHANGE.fotoEnCv=input=>guardarFotoPatch({fotoEnCv:input.checked}).catch(error=>toast(error.message,'bad'));
+  ACT.quitarFotoPerfil=()=>{fotoCargaSecuencia++;return guardarFotoPatch({foto:null,fotoEnCv:false}).catch(error=>toast(error.message,'bad'));};
+}
+
 function cvHTML(md){
   const b=estructura(md); let h='', inList=false;
   const close=()=>{ if(inList){ h+='</ul>'; inList=false; } };
@@ -252,14 +291,15 @@ function cvHTML(md){
     else if(x.t==='meta') h+='<div class="meta">'+inl(x.s)+'</div>';
     else h+='<p>'+inl(x.s)+'</p>';
   });
-  close(); return h||'<p class="muted">Este CV está vacío.</p>';
+  close(); const photo=fotoParaCv();const portrait=photo?'<img class="cv-profile-photo" src="'+esc(photo.datos)+'" alt="Foto de '+esc(nombreP())+'" width="96" height="96" style="float:right;object-fit:cover;margin:0 0 14px 20px;border-radius:4px">':'';return '<div style="display:flow-root">'+portrait+(h||'<p class="muted">Este CV está vacío.</p>')+'</div>';
 }
 function cvTexto(md){
   return estructura(md).map(x=>{ const s=x.s.replace(/\*\*/g,''); if(x.t==='name') return s.toUpperCase(); if(x.t==='h2') return '\n'+s.toUpperCase(); if(x.t==='h3') return '\n'+s; if(x.t==='li') return '• '+s; return s; }).join('\n').trim();
 }
-async function cvDocx(md){
+async function cvDocx(md,portrait=fotoParaCv()){
   await loadScript(DOCX_URL,()=>!!window.docx); const D=window.docx; const ch=[];
   const runs=(s,o)=>splitBold(s).map(r=>new D.TextRun({text:r.t,bold:r.b||!!o.bold,italics:!!o.italics,size:o.size||20,color:o.color||'222222',font:'Calibri'}));
+  if(portrait)ch.push(new D.Paragraph({children:[new D.ImageRun({type:'jpg',data:fotoBytes(portrait),transformation:{width:88,height:88},floating:{horizontalPosition:{relative:'margin',align:'right'},verticalPosition:{relative:'paragraph',offset:0},wrap:{type:D.TextWrappingType.SQUARE}}})],spacing:{after:0}}));
   estructura(md).forEach(x=>{
     if(x.t==='name') ch.push(new D.Paragraph({children:runs(x.s,{bold:true,size:32,color:'111111'}),spacing:{after:40}}));
     else if(x.t==='hdr') ch.push(new D.Paragraph({children:runs(x.s,{size:19,color:'444444'}),spacing:{after:20}}));
@@ -278,19 +318,21 @@ async function textoDocx(text){
   const doc=new D.Document({sections:[{properties:{page:{margin:{top:1080,bottom:1080,left:1080,right:1080}}},children:ch}]});
   return D.Packer.toBlob(doc);
 }
-async function hacerPdf(blocks){
+async function hacerPdf(blocks,portrait){
   await loadScript(JSPDF_URL,()=>!!(window.jspdf&&window.jspdf.jsPDF));
   const pdf=new window.jspdf.jsPDF({unit:'pt',format:'letter'}); const W=pdf.internal.pageSize.getWidth(), H=pdf.internal.pageSize.getHeight(), M=54, maxW=W-2*M; let y=M-6;
+  let photoHeader=!!portrait;if(portrait)pdf.addImage(portrait.datos,'JPEG',W-M-78,M,78,78);
   const style=(b,i)=>pdf.setFont('helvetica', b&&i?'bolditalic':b?'bold':i?'italic':'normal');
   function write(s,o){ o=o||{}; const size=o.size||10, lh=size*(o.lh||1.3), ind=o.indent||0, x0=M+ind; let x=x0;
     pdf.setFontSize(size); pdf.setTextColor.apply(pdf,o.color||[34,34,34]);
-    const nl=()=>{ if(y+lh>H-M){ pdf.addPage(); y=M-6; } y+=lh; x=x0; };
+    const nl=()=>{ if(y+lh>H-M){ pdf.addPage(); y=M-6; } y+=lh;if(photoHeader&&y>M+86)photoHeader=false; x=x0; };
     nl(); if(o.bullet){ style(false,false); pdf.text('•',x0-10,y); }
     splitBold(s).forEach(r=>{ r.t.split(/(\s+)/).forEach(w=>{ if(!w) return; const b=r.b||!!o.bold; style(b,!!o.italic);
       if(/^\s+$/.test(w)){ if(x>x0) x+=pdf.getTextWidth(' '); return; }
-      const ww=pdf.getTextWidth(w); if(x+ww>M+maxW && x>x0) nl(); pdf.text(w,x,y); x+=ww; }); });
+      const ww=pdf.getTextWidth(w); if(x+ww>M+maxW-(photoHeader?94:0) && x>x0) nl(); pdf.text(w,x,y); x+=ww; }); });
     y+=o.after||0; }
   blocks.forEach(x=>{
+    if(photoHeader&&x.t==='h2'){y=Math.max(y,M+86);photoHeader=false;}
     if(x.t==='name') write(x.s,{size:18,bold:true,color:[17,17,17],after:2});
     else if(x.t==='hdr') write(x.s,{size:9.5,color:[80,80,80]});
     else if(x.t==='h2'){ y+=8; write(x.s.toUpperCase(),{size:10.5,bold:true,color:[31,58,54]}); pdf.setDrawColor(185); pdf.setLineWidth(.6); pdf.line(M,y+4,W-M,y+4); y+=5; }
@@ -806,6 +848,7 @@ function vPerfil(){
   const radio=(v,l,d)=>'<label class="check" for="ia-'+v+'"><input type="radio" name="ia-modo" id="ia-'+v+'" value="'+v+'" data-change="iaModo" '+(ia.modo===v?'checked':'')+'> <span><strong>'+l+'</strong><br><span class="muted small">'+d+'</span></span></label>';
   const fuentes=S.data&&S.data.fuentes?'<ul class="small" style="margin:0; padding-left:18px">'+Object.entries(S.data.fuentes).map(([n,i])=>'<li>'+esc(n)+': '+(i.ok?esc(i.vacantes)+' vacantes revisadas':'<span style="color:var(--bad)">no respondió</span>')+'</li>').join('')+'</ul>':'<div class="muted small">Todavía no hay resultados.</div>';
   return '<div class="grid2" style="align-items:start"><section class="card pad stack"><h2 style="font-size:20px">Perfil y reglas de '+esc(nombreP())+'</h2>'+
+  vFotoPerfil()+
   '<label class="f" for="pf-nombre">Nombre completo<input type="text" id="pf-nombre" data-bind="pf:nombre" value="'+esc(dv('pf:nombre',p.nombre||''))+'"></label>'+
   '<label class="f" for="pf-titular">Qué busca (una línea)<input type="text" id="pf-titular" data-bind="pf:titular" value="'+esc(dv('pf:titular',p.titular||''))+'"></label>'+
   '<div class="grid2"><label class="f" for="pf-min">Pago mínimo (US$/h)<input type="number" id="pf-min" min="0" step="0.5" data-bind="pf:pagoMin" value="'+esc(dv('pf:pagoMin',p.pagoMin==null?'':p.pagoMin))+'"></label><label class="f" for="pf-max">Pago ideal (US$/h, para negociar)<input type="number" id="pf-max" min="0" step="0.5" data-bind="pf:pagoMax" value="'+esc(dv('pf:pagoMax',p.pagoMax==null?'':p.pagoMax))+'"></label></div>'+
@@ -933,7 +976,7 @@ const ACT={
   editarCv(el){ S.selCv=el.dataset.id; S.cvPreview=false; S.tab='cvs'; ls('tab','cvs'); render(); window.scrollTo(0,0); },
   guardarCvAct(el){ const id=el.dataset.id; const c=cv(id); if(!c) return; const patch={}; if(('cvc:'+id) in S.d) patch.contenido=S.d['cvc:'+id]; if(('cvn:'+id) in S.d) patch.nombre=String(S.d['cvn:'+id]).trim()||c.nombre; if(!Object.keys(patch).length){ toast('No hay cambios que guardar.'); return; } guardarCv(id,patch).then(()=>{ delete S.d['cvc:'+id]; delete S.d['cvn:'+id]; toast('CV guardado.'); }).catch(()=>{}); },
   bajarDocx(el){ const c=cv(el.dataset.id); if(!c) return; guardarArchivo(nombreArchivo(c.nombre)+'.docx',cvDocx(dv('cvc:'+c.id,c.contenido))); },
-  bajarPdf(el){ const c=cv(el.dataset.id); if(!c) return; guardarArchivo(nombreArchivo(c.nombre)+'.pdf',hacerPdf(estructura(dv('cvc:'+c.id,c.contenido)))); },
+  bajarPdf(el){ const c=cv(el.dataset.id); if(!c) return; guardarArchivo(nombreArchivo(c.nombre)+'.pdf',hacerPdf(estructura(dv('cvc:'+c.id,c.contenido)),fotoParaCv())); },
   copiarCv(el){ const c=cv(el.dataset.id); if(c) copiar(cvTexto(dv('cvc:'+c.id,c.contenido))); },
   duplicarCv(el){ const c=cv(el.dataset.id); if(!c) return; nuevoCv({nombre:c.nombre+' (copia)',tipo:'base',contenido:dv('cvc:'+c.id,c.contenido)}).then(id=>{ S.selCv=id; S.cvPreview=false; render(); }).catch(()=>{}); },
   principalCv(el){ const id=el.dataset.id; const otros=S.cvs.filter(c=>c.principal&&c.id!==id); Promise.all(otros.map(o=>guardarCv(o.id,{principal:false}))).then(()=>guardarCv(id,{principal:true})).then(()=>toast('Ahora es tu CV principal.')).catch(()=>{}); },
@@ -1064,6 +1107,7 @@ async function iniciar(){
   try{ const r=await fetch('data/boveda.json?t='+Date.now(),{cache:'no-store'}); S.vault.remoteExists=r.ok; }catch(e){}
   S.ready=true; construir(); render();
 }
+instalarFotoPerfil();
 if(globalThis.RadarProPrivacy) RadarProPrivacy.install();
 iniciar();
 </script>

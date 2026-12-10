@@ -9,6 +9,7 @@ const make=pid=>({id:'synthetic-'+pid,puesto:'Billing Specialist',empresa:'Synth
 const feed={actualizado:now,fuentes:{Synthetic:{ok:true,vacantes:2}},vacantes:[make('luz'),make('cristian')],cvs:'SYNTHETIC_PRIVATE_CV_NOT_FOR_CACHE'};
 let update=false;const served=[];
 const root=path.resolve('docs');
+const version=fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const VERSION='([^']+)'/)[1],nextVersion=version+'-test-update';
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost');served.push({method:req.method,path:u.pathname});
   if(req.method!=='GET'){res.writeHead(405);res.end();return;}
@@ -17,7 +18,7 @@ const server=http.createServer((req,res)=>{
   const relative=u.pathname.replace(/^\/pilot\//,'')||'index.html';
   if(!/^(?:[\w-]+\.(?:html|js|css|webmanifest)|icons\/[\w-]+\.png)$/.test(relative)){res.writeHead(404);res.end();return;}
   const file=path.join(root,relative);if(!fs.existsSync(file)){res.writeHead(404);res.end();return;}
-  let body=fs.readFileSync(file);if(relative==='sw.js'&&update)body=Buffer.from(body.toString().replace("'20261209-1'","'20261209-test2'"));
+  let body=fs.readFileSync(file);if(relative==='sw.js'&&update)body=Buffer.from(body.toString().replace("'"+version+"'","'"+nextVersion+"'"));
   const mime=relative.endsWith('.png')?'image/png':relative.endsWith('.js')?'application/javascript':relative.endsWith('.css')?'text/css':relative.endsWith('.webmanifest')?'application/manifest+json':'text/html';
   res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-store'});res.end(body);
 });
@@ -66,7 +67,7 @@ const server=http.createServer((req,res)=>{
     await context.setOffline(false);update=true;await page.evaluate(()=>RadarAppInstall.state.registration.update());
     await page.getByRole('button',{name:'Actualizar Radar',exact:true}).waitFor();await page.getByRole('button',{name:'Actualizar Radar',exact:true}).click();assert.ok((await page.locator('#radar-app-controls').innerText()).includes('Bloquear mis datos'));assert.equal(await page.evaluate(()=>RadarProPrivacy.controller.state.open),true);
     await page.getByRole('button',{name:'Bloquear mis datos',exact:true}).click();await page.locator('#pro-password').waitFor();
-    await page.getByRole('button',{name:'Actualizar Radar',exact:true}).click();await page.waitForFunction(async()=>((await caches.keys()).includes('radar-pro-shell-%2Fpilot%2F-20261209-test2'))&&!((await caches.keys()).includes('radar-pro-shell-%2Fpilot%2F-20261209-1')));
+    await page.getByRole('button',{name:'Actualizar Radar',exact:true}).click();await page.waitForFunction(async({version,nextVersion})=>((await caches.keys()).includes('radar-pro-shell-%2Fpilot%2F-'+nextVersion))&&!((await caches.keys()).includes('radar-pro-shell-%2Fpilot%2F-'+version)),{version,nextVersion});
     await page.locator('#pro-password').fill(password);await page.getByRole('button',{name:'Desbloquear mis datos',exact:true}).click();await page.locator('#pro-protection').waitFor();
     assert.equal(await page.evaluate(()=>STORE.perfiles.cristian.seguimiento['synthetic-cristian'].etapa),'empleada');
     fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/pro-pwa-mobile.png'});

@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='20261209-1';
+const VERSION='20261210-photo-2';
 const BASE=new URL('./',self.registration.scope);
 const SCOPE_KEY=encodeURIComponent(BASE.pathname);
 const SHELL_PREFIX='radar-pro-shell-'+SCOPE_KEY+'-';

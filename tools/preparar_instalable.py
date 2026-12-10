@@ -49,7 +49,11 @@ def build(destination, catalog=None):
 
 Tus CVs y seguimientos NO están incluidos en este paquete. Se mantienen cifrados en el navegador de origen. Si utilizas otro navegador/dispositivo, descarga allí tu respaldo cifrado y recupéralo en Ajustes del destino. Conserva la contraseña fuera del chat. No borres los datos del navegador antes de comprobar tu copia.
 
+Fotos: en Ajustes puedes elegir una imagen para cada perfil. Se guarda cifrada y puedes mostrarla u ocultarla en la vista y en las descargas Word/PDF. El paquete no contiene fotos personales. Cada exportación conserva la foto del perfil que la inició, incluso si cambias de perfil mientras se prepara.
+
 Esta dirección es exclusiva de esta PC. Un teléfono no puede entrar al servidor de esta PC mediante 127.0.0.1. Android/iOS requieren una dirección HTTPS de Pro, aún pendiente de publicación autorizada y prueba en teléfono real. La instalación no sincroniza datos automáticamente.
+
+Android es la primera plataforma móvil que se validará. Cuando esté disponible la dirección HTTPS de prueba, ábrela en Chrome y usa Instalar Radar o Instalar aplicación. Recupera allí tu respaldo cifrado; después comprueba fotos, CVs, bloqueo, descargas y seguimiento. La prueba de vista móvil en PC no sustituye esa comprobación en el teléfono. Este ZIP se inicia en PC; no es un APK de Android.
 
 El paquete es una app web instalable con arranque local, no un EXE/APK firmado ni un paquete de App Store. No crea servicios ni tareas de inicio de Windows. No instala IA local, APIs pagadas ni extensiones. El catálogo incluido conserva su fecha y no actualiza vacantes por sí solo. El buscador diario existente sigue siendo independiente.
 '''
