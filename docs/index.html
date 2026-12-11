@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radar Empleo Pro 2.0 · Tu próxima oportunidad</title>
 <meta name="theme-color" content="#5344bd">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="app-install.js" defer></script>
 <script src="theme.js"></script>
+<script src="public-feed.js"></script>
 <style>
 /* Plan: herramienta de trabajo diario. Tinta verde-petróleo sobre papel frío, ámbar solo para marcar lo urgente.
    Layout: barra superior con perfil + pestañas; cada vista es lista a la izquierda y detalle a la derecha (una columna en móvil). */
@@ -1102,7 +1103,7 @@ async function iniciar(){
   if(!globalThis.RadarProPrivacy){ document.getElementById('app').textContent='No se pudo cargar la protección local. Recarga la página; tus datos guardados no se han modificado.'; return; }
   pedirAlmacenamientoPersistente();
   construir(); render();
-  try{ const r=await fetch('data/vacantes.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); S.data=await r.json(); S.feedOffline=r.headers.get('X-Radar-Offline')==='1'; if(globalThis.RadarAppInstall){RadarAppInstall.state.catalogOffline=S.feedOffline;RadarAppInstall.refresh();} }
+  try{ const url=new URL('data/vacantes.json?t='+Date.now(),document.baseURI),r=await fetch(url,{cache:'no-store'}); S.data=await RadarPublicFeed.read(r,url); S.feedOffline=r.headers.get('X-Radar-Offline')==='1'; if(globalThis.RadarAppInstall){RadarAppInstall.state.catalogOffline=S.feedOffline;RadarAppInstall.refresh();} }
   catch(e){ S.dataError=String(e.message||e); }
   try{ const r=await fetch('data/boveda.json?t='+Date.now(),{cache:'no-store'}); S.vault.remoteExists=r.ok; }catch(e){}
   S.ready=true; construir(); render();

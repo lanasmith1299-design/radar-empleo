@@ -3,17 +3,21 @@ const assert=require('node:assert/strict');
 const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
+const crypto=require('node:crypto');
 const now=new Date().toISOString(),password='synthetic four long words only';
 const master='# Synthetic Person\n## EXPERIENCE\n### Assistant — Synthetic Company\n2020–2024\n- Maintain records.\n- Excel billing and English.\n\n## EDUCATION\nOriginal studies.';
 const make=pid=>({id:'synthetic-'+pid,puesto:'Billing Specialist',empresa:'Synthetic Company',fuente:'Synthetic',url:'https://example.invalid/'+pid,ubicacion:'Dominican Republic',descripcion:'Excel billing English Zendesk. No experience required. No upfront costs. Work by email and tickets.',descripcion_completa:true,pago_texto:'USD 20/hour',pago_min_hora:20,pago_max_hora:20,vista_primera_vez:now,publicada:now,costos:{status:'confirmed',evidence:'No upfront costs'},revision:{status:'accessible',application_status:'listed',identity:'same_posting',checked_at:now,location_source:'original',remote_source:'original'},perfiles:{[pid]:{estado:'cumple',filtro:[{regla:'Sin llamadas',resultado:'cumple',detalle:'Email and tickets'}]}}});
 const feed={actualizado:now,fuentes:{Synthetic:{ok:true,vacantes:2}},vacantes:[make('luz'),make('cristian')],cvs:'SYNTHETIC_PRIVATE_CV_NOT_FOR_CACHE'};
+const chunks=feed.vacantes.map((job,i)=>{const body=JSON.stringify({vacantes:[job]});return {body,archivo:'catalogo-abcdef012345-'+String(i+1).padStart(3,'0')+'.json',sha256:crypto.createHash('sha256').update(body).digest('hex')};});
 let update=false;const served=[];
 const root=path.resolve('docs');
 const version=fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const VERSION='([^']+)'/)[1],nextVersion=version+'-test-update';
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost');served.push({method:req.method,path:u.pathname});
+  if(!(req.headers.cookie||'').includes('radar_test=allowed')){res.writeHead(401);res.end('Synthetic private site');return;}
   if(req.method!=='GET'){res.writeHead(405);res.end();return;}
-  if(u.pathname==='/pilot/data/vacantes.json'){const body=JSON.stringify(feed);res.writeHead(200,{'Content-Type':'application/json','Content-Length':Buffer.byteLength(body)});res.end(body);return;}
+  if(u.pathname==='/pilot/data/vacantes.json'){const body=JSON.stringify({...feed,vacantes:undefined,radar_catalogo:1,total:2,partes:chunks.map(({archivo,sha256})=>({archivo,sha256}))});res.writeHead(200,{'Content-Type':'application/json','Content-Length':Buffer.byteLength(body)});res.end(body);return;}
+  const chunk=chunks.find(c=>u.pathname==='/pilot/data/'+c.archivo);if(chunk){res.writeHead(200,{'Content-Type':'application/json'});res.end(chunk.body);return;}
   if(u.pathname==='/pilot/data/boveda.json'){res.writeHead(u.searchParams.has('probe')?200:404,{'Content-Type':'application/json'});res.end('{"private":"SYNTHETIC_VAULT_NOT_FOR_CACHE"}');return;}
   const relative=u.pathname.replace(/^\/pilot\//,'')||'index.html';
   if(!/^(?:[\w-]+\.(?:html|js|css|webmanifest)|icons\/[\w-]+\.png)$/.test(relative)){res.writeHead(404);res.end();return;}
@@ -28,6 +32,7 @@ const server=http.createServer((req,res)=>{
   const browser=await chromium.launch({channel:'msedge',headless:true});
   try{
     const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage(),errors=[],external=[];
+    await context.addCookies([{name:'radar_test',value:'allowed',url:origin}]);
     page.on('pageerror',error=>errors.push(error.message));context.on('request',request=>{if(/^https?:/.test(request.url())&&new URL(request.url()).origin!==origin)external.push(request.url());});
     await page.goto(url);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
     const session=await context.newCDPSession(page),manifest=await session.send('Page.getAppManifest');

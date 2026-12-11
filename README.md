@@ -184,6 +184,7 @@ de escritorio en este entorno; falta la comprobación final del usuario.
 
 Pasaron 63 pruebas Python, 59 pruebas Node y los flujos de navegador de fotos
 y de PWA. Estos flujos usan un navegador aislado; no acceden a datos reales.
-Android es la primera plataforma móvil pendiente: la PWA está preparada,
-pero falta una dirección HTTPS de prueba autorizada y validarla en un teléfono
-real. El ZIP local es para PC y no contiene un APK, CVs ni fotos personales.
+Android es la primera plataforma móvil. El 11 de diciembre se publicó un enlace
+HTTPS privado de prueba independiente; instrucciones y límites en [ANDROID.md](ANDROID.md).
+La instalación en un teléfono real sigue pendiente de la prueba del usuario.
+El ZIP local es para PC y no contiene un APK, CVs ni fotos personales.

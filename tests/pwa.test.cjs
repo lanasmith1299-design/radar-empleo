@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-function worker(){const handlers={},context=vm.createContext({URL,Request,Response,Headers,Object,Date,JSON,caches:{},self:{registration:{scope:'https://example.invalid/radar-pro/'},addEventListener:(event,handler)=>handlers[event]=handler}});vm.runInContext(fs.readFileSync('docs/sw.js','utf8'),context);return {context,handlers};}
+function worker(){const handlers={},context=vm.createContext({URL,Request,Response,Headers,Object,Date,JSON,caches:{},importScripts:()=>{},self:{registration:{scope:'https://example.invalid/radar-pro/'},addEventListener:(event,handler)=>handlers[event]=handler}});vm.runInContext(fs.readFileSync('docs/sw.js','utf8'),context);return {context,handlers};}
 test('manifest uses relative scope, standalone mode and local icons without changing storage keys',()=>{
  const m=JSON.parse(fs.readFileSync('docs/manifest.webmanifest','utf8'));assert.equal(m.id,'./');assert.equal(m.scope,'./');assert.equal(m.display,'standalone');
  for(const icon of m.icons){assert.ok(!icon.src.includes('://'));const data=fs.readFileSync('docs/'+icon.src);assert.equal(data.readUInt32BE(16),Number(icon.sizes.split('x')[0]));}

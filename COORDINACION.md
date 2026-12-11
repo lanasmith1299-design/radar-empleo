@@ -20,7 +20,8 @@ completas cuando un reporte reciente o una prueba aislada permite resolver el ca
 Actualización 9 dic 2026: el usuario priorizó cerrar el flujo personal y preparar la
 versión instalable antes de Comunidad. Se prepara el piloto PWA y paquete local para
 PC; no se autoriza por ello publicar producción, fusionar main, subir CVs ni abrir
-Comunidad. El enlace HTTPS móvil y las pruebas físicas siguen pendientes.
+Comunidad. El enlace HTTPS móvil privado está preparado; las pruebas físicas
+siguen pendientes. Véase `ANDROID.md`.
 
 - Integración trabaja en los conectores, reglas, pruebas y compatibilidad. Las
   comprobaciones de red se limitan a fuentes cambiadas; los textos ya consultados
@@ -100,6 +101,28 @@ pendiente revisión visual en un editor. El paquete local actualizado conserva
 el catálogo con su fecha original y excluye archivos privados.
 
 Prioridad confirmada: Android primero, flujo personal antes de Comunidad.
-Falta habilitar un origen HTTPS de prueba con autorización y comprobar la
-instalación/recuperación/exportación en un teléfono Android real. No presentar
+Se habilitó un origen HTTPS privado el 11 dic con autorización del usuario;
+falta comprobar instalación/recuperación/exportación en un teléfono Android real. No presentar
 el ZIP de PC como APK ni dar la prueba física del teléfono por completada.
+
+## Piloto Android, 11 dic 2026
+
+Enlace y guía: `ANDROID.md`. Sitio separado con acceso solo del propietario;
+no se modificó GitHub Pages ni `main`. El alojamiento contiene código y 5,309
+vacantes públicas de la búsqueda del 9 dic, repartidas en 6 archivos con SHA-256.
+La carga rechaza partes alteradas, incompletas y rutas ajenas al catálogo;
+los formatos anteriores siguen admitidos. Se mantiene una copia pública
+completa para el modo sin conexión, sin CVs ni fotos en la caché pública.
+
+Validación: 65 pruebas Python y 63 Node, flujo PWA con acceso autenticado y
+catálogo dividido, restauración cifrada/fotos con datos ficticios y emulación
+Pixel 7 con las 5,309 ofertas, manifiesto y catálogo offline. No equivale a
+instalar la app en el teléfono del usuario. No hay sincronización automática
+entre PC y Android ni búsqueda autónoma desde el enlace.
+
+Comprobación del enlace HTTPS: cargó las 5,309 ofertas. El acceso temporal de
+servicio no se propagó a la descarga del script del service worker (HTTP 401);
+no se da por aprobada la instalación privada real ni el modo offline remoto.
+El flujo completo con autenticación por cookie pasó en la prueba local.
+La siguiente comprobación requiere sesión normal del propietario en Chrome.
+Se conserva el acceso privado; no se debilitó para hacer pasar la prueba.
