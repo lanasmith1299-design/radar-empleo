@@ -12,9 +12,10 @@
     if(!ids.length||ids.length>10||ids.some(id=>!id||!/^[-a-zA-Z0-9_]+$/.test(id)||(profileIds&&!profileIds.includes(id))))fail('Los perfiles del respaldo no corresponden a esta edición.');
     for(const id of ids){
       const profile=value.perfiles[id];
-      if(!object(profile)||Object.keys(profile).some(key=>!['perfil','cvs','seguimiento','manuales','paquetes'].includes(key)))fail('Hay un perfil Pro no válido.');
-      for(const key of ['perfil','cvs','seguimiento','manuales','paquetes'])if(profile[key]!==undefined&&!object(profile[key]))fail('Hay registros Pro no válidos.');
-      for(const key of ['cvs','seguimiento','manuales','paquetes'])if(profile[key]&&Object.values(profile[key]).some(item=>!object(item)))fail('Hay un registro privado con formato no válido.');
+      if(!object(profile)||Object.keys(profile).some(key=>!['perfil','cvs','seguimiento','manuales','paquetes','medios'].includes(key)))fail('Hay un perfil Pro no válido.');
+      for(const key of ['perfil','cvs','seguimiento','manuales','paquetes','medios'])if(profile[key]!==undefined&&!object(profile[key]))fail('Hay registros Pro no válidos.');
+      for(const key of ['cvs','seguimiento','manuales','paquetes','medios'])if(profile[key]&&Object.values(profile[key]).some(item=>!object(item)))fail('Hay un registro privado con formato no válido.');
+      if(profile.medios&&Object.keys(profile.medios).length){const media=typeof module!=='undefined'&&module.exports?require('./private-media.js'):root.RadarPrivateMedia;if(!media)fail('Actualiza Radar para recuperar los registros multimedia.');if(Object.keys(profile.medios).length>media.MAX_ITEMS)fail('Demasiados registros multimedia.');for(const [key,item] of Object.entries(profile.medios)){if(item.id!==key)fail('Identificador multimedia no válido.');media.validate(item,id);}}
     }
     for(const key of ['ia','sync','secretos'])if(value[key]!==undefined&&!object(value[key]))fail('La configuración del respaldo no es válida.');
     if(value.migraciones!==undefined&&(!Array.isArray(value.migraciones)||value.migraciones.some(item=>typeof item!=='string')))fail('Las migraciones del respaldo no son válidas.');

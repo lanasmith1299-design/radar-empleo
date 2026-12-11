@@ -38,6 +38,10 @@ como copia hasta comprobar el destino.
 
 ## Comprobación en el teléfono
 
+Para presentaciones y notas de voz utiliza **Audios y videos**. Tienen un respaldo
+multimedia propio, distinto del respaldo de CVs. Consulta [MULTIMEDIA.md](MULTIMEDIA.md)
+para guardarlos, vincularlos a una vacante y trasladarlos entre PC y Android.
+
 - Abre los CVs de Luz y de Cristian y comprueba sus fotos opcionales.
 - Descarga un CV en PDF y Word y ábrelo en el celular.
 - Bloquea y desbloquea los datos con la contraseña local.

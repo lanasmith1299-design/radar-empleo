@@ -10,3 +10,11 @@ respaldo-radar-*.json
 *.docx
 *.pem
 test-results/
+*.radarmedia
+*.mp4
+*.webm
+*.mov
+*.mp3
+*.m4a
+*.wav
+*.ogg

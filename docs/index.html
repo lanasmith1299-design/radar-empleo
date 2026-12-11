@@ -162,8 +162,10 @@ details summary{cursor:pointer; font-weight:700}
 <script src="application-flow.js"></script>
 <script src="catalog-analysis.js"></script>
 <script src="source-status.js"></script>
+<script src="private-media.js"></script>
 <script src="pro-storage.js"></script>
 <script src="pro-privacy.js"></script>
+<script src="media-ui.js"></script>
 </head>
 <body>
 <aside id="radar-app-controls" class="app-controls" aria-label="Instalación y conexión" hidden></aside>
@@ -177,7 +179,7 @@ const ESTADO_PILL={verificada:'p-ok',pendiente:'p-warn',excluida:'p-bad'};
 const ETAPAS=[['por_revisar','Por revisar'],['preparando','Preparando postulación'],['postulada','Postulada'],['evaluacion','Evaluación'],['entrevista','Entrevista'],['oferta','Oferta'],['contratada','Contratada'],['entrenamiento','Entrenamiento'],['empleada','Incorporación completada'],['rechazada','Rechazada'],['descartada','Descartada']];
 const ETAPA_LBL=Object.fromEntries(ETAPAS);
 const EN_PROCESO=['postulada','evaluacion','entrevista','oferta','contratada','entrenamiento'];
-const TABS=[['vacantes','Vacantes'],['postular','Postular'],['cvs','Mis CVs'],['evaluaciones','Evaluaciones'],['reclutamiento','Reclutamiento'],['perfil','Ajustes']];
+const TABS=[['vacantes','Vacantes'],['postular','Postular'],['cvs','Mis CVs'],['medios','Audios y videos'],['evaluaciones','Evaluaciones'],['reclutamiento','Reclutamiento'],['perfil','Ajustes']];
 const CAMPOS=[['puesto','Puesto'],['empresa','Empresa'],['estado','Estado'],['url','Enlace original'],['fuente','Dónde se encontró'],['elegibilidad','Elegibilidad desde RD'],['modalidad','Modalidad'],['canal','Canal (voz / no-voz)'],['carga','Carga laboral'],['pago','Pago publicado'],['pagoHora','Equivalente por hora'],['contrato','Contrato y jornada'],['horarioRD','Horario (hora RD)'],['funciones','Funciones'],['requisitos','Requisitos'],['brechas','Lo que no cumples'],['encaje','Por qué encaja'],['linkedin','Postulantes en LinkedIn'],['fechas','Publicada / fecha límite'],['verificacion','Verificación']];
 const DOCX_URL='https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js';
 const JSPDF_URL='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
@@ -378,8 +380,8 @@ const REGLAS_CRISTIAN=`- SOLO puestos de agente o especialista de soporte al cli
 - Nivel de agente o especialista para alguien con 5 años de experiencia (incluye liderazgo); junior solo si no hay nada mejor.
 - Prioriza gaming, streaming y entretenimiento digital, SaaS y e-commerce; Zendesk; clientes de EE. UU. con trabajo desde LATAM; pago publicado en USD; "urgent" o "immediate start".
 - Ampliado (18 nov 2026, pedido por Luz): además del soporte por chat y email, también cuenta cualquier puesto back office o no-voz de cualquier industria para el que su experiencia califique: data entry, operaciones de e-commerce (pedidos, devoluciones, reembolsos, catálogo), moderación de contenido y trust & safety, verificación, documentos, anotación y evaluación de IA. Esto reemplaza la exclusión anterior de moderación de contenido y data entry. Para estos puestos no hace falta que el anuncio nombre chat o email, pero siguen excluidas las llamadas. Excluir títulos con "retrieval", "record collection" o "intake".`;
-function perfilVacio(pid){ return {perfil:pid==='luz'?{nombre:'Luz Castro',titular:'Back-office, data entry, tickets y soporte por email — 100% no-voz, remoto desde RD',pagoMin:8,pagoMax:30,reglas:REGLAS_LUZ,hechos:''}:{nombre:'Cristian De La Cruz',titular:'Agente de soporte por chat, email y tickets (no-voz), remoto desde RD',pagoMin:null,pagoMax:null,reglas:REGLAS_CRISTIAN,hechos:''},cvs:{},seguimiento:{},manuales:{},paquetes:{}}; }
-function syncVacio(){ const perfiles={}; PERFILES.forEach(p=>perfiles[p.id]={perfil:0,borrados:{cvs:{},manuales:{}}}); return {ia:0,perfiles}; }
+function perfilVacio(pid){ return {perfil:pid==='luz'?{nombre:'Luz Castro',titular:'Back-office, data entry, tickets y soporte por email — 100% no-voz, remoto desde RD',pagoMin:8,pagoMax:30,reglas:REGLAS_LUZ,hechos:''}:{nombre:'Cristian De La Cruz',titular:'Agente de soporte por chat, email y tickets (no-voz), remoto desde RD',pagoMin:null,pagoMax:null,reglas:REGLAS_CRISTIAN,hechos:''},cvs:{},seguimiento:{},manuales:{},paquetes:{},medios:{}}; }
+function syncVacio(){ const perfiles={}; PERFILES.forEach(p=>perfiles[p.id]={perfil:0,borrados:{cvs:{},manuales:{},medios:{}}}); return {ia:0,perfiles}; }
 function storeVacio(){ return {version:1,ia:{modo:'copiar',ollamaUrl:'http://localhost:11434',modelo:'qwen3.5',geminiKey:'',geminiModelo:'gemini-flash-latest'},sync:syncVacio(),perfiles:{luz:perfilVacio('luz'),cristian:perfilVacio('cristian')}}; }
 function normalizarStore(s){
   const b=storeVacio(); if(!s||typeof s!=='object') return b;
@@ -387,8 +389,8 @@ function normalizarStore(s){
   out.sync.ia=(s.sync&&s.sync.ia)||0;
   PERFILES.forEach(p=>{
     const v=perfilVacio(p.id), x=(s.perfiles||{})[p.id]||{}, sm=meta[p.id]||{}, bor=(sm.borrados||{});
-    out.sync.perfiles[p.id]={perfil:sm.perfil||0,borrados:{cvs:Object.assign({},bor.cvs||{}),manuales:Object.assign({},bor.manuales||{})}};
-    out.perfiles[p.id]={perfil:Object.assign({},v.perfil,x.perfil||{}),cvs:x.cvs||{},seguimiento:x.seguimiento||{},manuales:x.manuales||{},paquetes:x.paquetes||{}};
+    out.sync.perfiles[p.id]={perfil:sm.perfil||0,borrados:{cvs:Object.assign({},bor.cvs||{}),manuales:Object.assign({},bor.manuales||{}),medios:Object.assign({},bor.medios||{})}};
+    out.perfiles[p.id]={perfil:Object.assign({},v.perfil,x.perfil||{}),cvs:x.cvs||{},seguimiento:x.seguimiento||{},manuales:x.manuales||{},paquetes:x.paquetes||{},medios:x.medios||{}};
   });
   out.migraciones=Array.isArray(s.migraciones)?s.migraciones.slice():[]; migrarReglas(out); return out;
 }
@@ -454,12 +456,12 @@ function mergeBoveda(local,remoto){
     const pid=p.id, x=a.perfiles[pid], y=b.perfiles[pid], z=out.perfiles[pid], sx=a.sync.perfiles[pid], sy=b.sync.perfiles[pid], sz=out.sync.perfiles[pid];
     z.perfil=elegirPorFecha(x.perfil,y.perfil,sx.perfil,sy.perfil);
     sz.perfil=Math.max(fechaMs(sx.perfil),fechaMs(sy.perfil));
-    ['cvs','seguimiento','manuales','paquetes'].forEach(k=>{
+    ['cvs','seguimiento','manuales','paquetes','medios'].forEach(k=>{
       const am=x[k]||{}, bm=y[k]||{}, merged={};
       new Set([...Object.keys(am),...Object.keys(bm)]).forEach(id=>{ const av=am[id], bv=bm[id]; merged[id]=!bv?av:!av?bv:elegirPorFecha(av,bv,marcaRegistro(av),marcaRegistro(bv)); });
       z[k]=merged;
     });
-    ['cvs','manuales'].forEach(k=>{
+    ['cvs','manuales','medios'].forEach(k=>{
       const del=Object.assign({},sx.borrados[k]||{}); Object.entries(sy.borrados[k]||{}).forEach(([id,t])=>del[id]=Math.max(fechaMs(del[id]),fechaMs(t)));
       Object.entries(del).forEach(([id,t])=>{ if(fechaMs(t)>=marcaRegistro(z[k][id])) delete z[k][id]; });
       sz.borrados[k]=del;
@@ -600,8 +602,9 @@ function vBanner(){
   if(S.dataError) return vault+vacio+'<div class="banner">Todavía no hay resultados del buscador diario. Cuando corra la primera búsqueda aparecerán aquí. Mientras, puedes agregar vacantes a mano.</div>';
   return vault+vacio+(S.feedOffline?'<div class="banner">Catálogo guardado sin conexión. Conserva su fecha original; no se han comprobado de nuevo las vacantes.</div>':'');
 }
+function vMedios(){return '<section class="card pad"><h2>Audios y videos</h2><p>No se pudo cargar la biblioteca privada. Recarga Radar para volver a intentarlo. Tus archivos guardados se conservan.</p></section>';}
 function vVista(){
-  switch(S.tab){ case 'postular': return vPostular(); case 'cvs': return vCvs(); case 'evaluaciones': return vEval(); case 'reclutamiento': return vRec(); case 'perfil': return vPerfil(); default: return vVacantes(); }
+  switch(S.tab){ case 'postular': return vPostular(); case 'cvs': return vCvs(); case 'medios': return vMedios(); case 'evaluaciones': return vEval(); case 'reclutamiento': return vRec(); case 'perfil': return vPerfil(); default: return vVacantes(); }
 }
 function busyBtn(key,label,act,extra){ const b=S.busy[key]; if(b) return '<button class="btn" type="button" data-act="parar" data-key="'+key+'">Detener</button>'; return '<button class="btn primary" type="button" data-act="'+act+'" '+(extra||'')+''+'>'+label+'</button>'; }
 function live(key){ return S.busy[key]?'<div class="live" data-live="'+key+'">Pensando…</div>':''; }
@@ -1110,6 +1113,7 @@ async function iniciar(){
 }
 instalarFotoPerfil();
 if(globalThis.RadarProPrivacy) RadarProPrivacy.install();
+if(globalThis.RadarMediaUI) RadarMediaUI.install();
 iniciar();
 </script>
 </body>

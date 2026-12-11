@@ -188,3 +188,13 @@ Android es la primera plataforma móvil. El 11 de diciembre se publicó un enlac
 HTTPS privado de prueba independiente; instrucciones y límites en [ANDROID.md](ANDROID.md).
 La instalación en un teléfono real sigue pendiente de la prueba del usuario.
 El ZIP local es para PC y no contiene un APK, CVs ni fotos personales.
+
+### Audios y videos privados
+
+Pro incorpora una biblioteca por perfil para notas de voz, presentaciones
+generales del CV maestro y versiones vinculadas a una vacante. Permite
+reproducir, editar notas/vínculos y descargar sin repetir la grabación.
+Los archivos quedan cifrados localmente y tienen un respaldo multimedia propio
+para recuperarlos en otro dispositivo. Guía y límites en [MULTIMEDIA.md](MULTIMEDIA.md).
+Los archivos no se incluyen en el sitio ni en el repositorio; la biblioteca
+no se sincroniza automáticamente.

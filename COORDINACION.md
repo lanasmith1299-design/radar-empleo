@@ -126,3 +126,23 @@ no se da por aprobada la instalación privada real ni el modo offline remoto.
 El flujo completo con autenticación por cookie pasó en la prueba local.
 La siguiente comprobación requiere sesión normal del propietario en Chrome.
 Se conserva el acceso privado; no se debilitó para hacer pasar la prueba.
+
+## Biblioteca multimedia de Pro
+
+Se añadieron audios y videos privados por perfil, generales del CV maestro o
+vinculados a una vacante/CV. Postular muestra el material pertinente. Se permite
+editar título/notas/vínculo sin grabar otra vez, reproducir, descargar y abrir
+el menú nativo de compartir si el navegador lo admite. No se generan voces ni
+videos ni se accede a archivos reales de otros chats.
+
+Los archivos están cifrados en IndexedDB; sus claves y referencias se incluyen
+en la bóveda cifrada. Tienen respaldo `.radarmedia` propio: el JSON habitual
+contiene referencias, no los binarios. Al recuperar solo el JSON se señalan
+archivos faltantes. La recuperación multimedia confirmada conserva CVs y etapas
+y permite restaurar archivos quitados. Guía y límites en `MULTIMEDIA.md`.
+
+Validación: 65 pruebas Python y 67 Node, flujo PWA y flujo multimedia con WAV/WebM
+ficticios reproducibles, perfiles aislados, offline, recuperación en contexto nuevo,
+fallo de guardado y bloqueo durante carga. Los códecs/tamaños de los dos videos
+reales y el teléfono físico siguen pendientes del usuario. No hay sincronización
+automática. Los archivos personales no forman parte de la publicación.

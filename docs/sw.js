@@ -1,12 +1,12 @@
 'use strict';
 importScripts('public-feed.js');
-const VERSION='20261211-android-1';
+const VERSION='20261211-media-1';
 const BASE=new URL('./',self.registration.scope);
 const SCOPE_KEY=encodeURIComponent(BASE.pathname);
 const SHELL_PREFIX='radar-pro-shell-'+SCOPE_KEY+'-';
 const SHELL_CACHE=SHELL_PREFIX+VERSION;
 const PUBLIC_CACHE='radar-pro-public-'+SCOPE_KEY+'-v1';
-const ASSETS=['index.html','theme.js','radar-2.css','intelligence.js','intelligence-ui.js','job-evidence.js','shortlist.js','cv-adaptation.js','application-flow.js','catalog-analysis.js','source-status.js','pro-storage.js','pro-privacy.js','app-install.js','public-feed.js','manifest.webmanifest','icons/radar-192.png','icons/radar-512.png','icons/radar-maskable-512.png','icons/apple-touch-icon.png'];
+const ASSETS=['index.html','theme.js','radar-2.css','intelligence.js','intelligence-ui.js','job-evidence.js','shortlist.js','cv-adaptation.js','application-flow.js','catalog-analysis.js','source-status.js','pro-storage.js','pro-privacy.js','app-install.js','public-feed.js','private-media.js','media-ui.js','manifest.webmanifest','icons/radar-192.png','icons/radar-512.png','icons/radar-maskable-512.png','icons/apple-touch-icon.png'];
 const URLS=ASSETS.map(path=>new URL(path,BASE).href);
 const FEED=new URL('data/vacantes.json',BASE).href;
 self.addEventListener('install',event=>event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(URLS.map(url=>new Request(url,{cache:'reload',credentials:'same-origin'}))))));

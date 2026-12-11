@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ('index.html', 'theme.js', 'radar-2.css', 'intelligence.js',
           'intelligence-ui.js', 'job-evidence.js', 'shortlist.js', 'source-status.js',
           'cv-adaptation.js', 'application-flow.js', 'catalog-analysis.js', 'pro-storage.js', 'pro-privacy.js',
-          'app-install.js', 'public-feed.js', 'sw.js', 'manifest.webmanifest', 'icons/radar-192.png',
+          'app-install.js', 'public-feed.js', 'private-media.js', 'media-ui.js', 'sw.js', 'manifest.webmanifest', 'icons/radar-192.png',
           'icons/radar-512.png', 'icons/radar-maskable-512.png', 'icons/apple-touch-icon.png')
 
 

@@ -51,6 +51,8 @@ Tus CVs y seguimientos NO están incluidos en este paquete. Se mantienen cifrado
 
 Fotos: en Ajustes puedes elegir una imagen para cada perfil. Se guarda cifrada y puedes mostrarla u ocultarla en la vista y en las descargas Word/PDF. El paquete no contiene fotos personales. Cada exportación conserva la foto del perfil que la inició, incluso si cambias de perfil mientras se prepara.
 
+Audios y videos: guarda grabaciones generales del CV maestro o vinculadas a una vacante. Los archivos se cifran en este dispositivo y no están incluidos en este paquete. El respaldo habitual de CVs contiene sus referencias, pero para trasladar los archivos necesitas Descargar respaldo multimedia en esa sección y recuperar el archivo .radarmedia en el destino. Máximo 100 MB por archivo y 500 MB por respaldo; puedes respaldar selecciones. No se sincronizan solos. Descargar/compartir un archivo crea una copia normal para adjuntarla; el respaldo multimedia sigue cifrado.
+
 Esta dirección es exclusiva de esta PC. Un teléfono no puede entrar al servidor de esta PC mediante 127.0.0.1. Android/iOS requieren una dirección HTTPS de Pro, aún pendiente de publicación autorizada y prueba en teléfono real. La instalación no sincroniza datos automáticamente.
 
 Android es la primera plataforma móvil que se validará. Cuando esté disponible la dirección HTTPS de prueba, ábrela en Chrome y usa Instalar Radar o Instalar aplicación. Recupera allí tu respaldo cifrado; después comprueba fotos, CVs, bloqueo, descargas y seguimiento. La prueba de vista móvil en PC no sustituye esa comprobación en el teléfono. Este ZIP se inicia en PC; no es un APK de Android.
