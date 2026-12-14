@@ -21,6 +21,12 @@ Referencia de instalación: [Ayuda de Chrome para Android](https://support.googl
 
 ## Recuperar tus CVs, fotos y seguimientos
 
+Si el icono muestra **ERR_FAILED**, abre en Chrome el [enlace de reparación](https://radar-pro-android-prueba-1211.lana-smith-1299.chatgpt.site/recuperar),
+pulsa **Reparar apertura de Radar** y luego **Abrir Radar Pro**. Mantiene la
+instalación y el almacenamiento privado; no hace falta borrar Chrome ni reinstalar.
+Después vuelve a abrir el icono. Si Radar ofrece una actualización, guarda y
+bloquea tus datos antes de activarla.
+
 1. En la Pro de la PC, guarda los cambios y pulsa **Descargar respaldo cifrado**.
 2. Pasa ese archivo al celular por un medio privado, por ejemplo un cable USB.
    No hace falta adjuntarlo al chat ni compartir la contraseña.

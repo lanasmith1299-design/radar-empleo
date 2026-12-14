@@ -34,8 +34,8 @@
     try{
       const registration=await navigator.serviceWorker.register(new URL('sw.js',document.baseURI),{updateViaCache:'none'});state.registration=registration;
       const waiting=()=>{state.waiting=registration.waiting;ui();};waiting();
-      registration.addEventListener('updatefound',()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed')waiting();});});
-      navigator.serviceWorker.addEventListener('controllerchange',()=>{if(state.updating)location.reload();});
+      registration.addEventListener('updatefound',()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(['installed','activated','redundant'].includes(worker.state))waiting();});});
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{if(state.updating)location.reload();else waiting();});
     }catch{state.error='No se pudo preparar el uso sin conexión. Tus datos guardados no se han modificado.';ui();}
   }
   root.RadarAppInstall={state,refresh:ui};

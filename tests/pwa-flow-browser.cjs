@@ -16,6 +16,7 @@ const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost');served.push({method:req.method,path:u.pathname});
   if(!(req.headers.cookie||'').includes('radar_test=allowed')){res.writeHead(401);res.end('Synthetic private site');return;}
   if(req.method!=='GET'){res.writeHead(405);res.end();return;}
+  if(u.pathname==='/pilot/index.html'){res.writeHead(307,{Location:'/pilot/'});res.end();return;}
   if(u.pathname==='/pilot/data/vacantes.json'){const body=JSON.stringify({...feed,vacantes:undefined,radar_catalogo:1,total:2,partes:chunks.map(({archivo,sha256})=>({archivo,sha256}))});res.writeHead(200,{'Content-Type':'application/json','Content-Length':Buffer.byteLength(body)});res.end(body);return;}
   const chunk=chunks.find(c=>u.pathname==='/pilot/data/'+c.archivo);if(chunk){res.writeHead(200,{'Content-Type':'application/json'});res.end(chunk.body);return;}
   if(u.pathname==='/pilot/data/boveda.json'){res.writeHead(u.searchParams.has('probe')?200:404,{'Content-Type':'application/json'});res.end('{"private":"SYNTHETIC_VAULT_NOT_FOR_CACHE"}');return;}

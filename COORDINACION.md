@@ -146,3 +146,24 @@ ficticios reproducibles, perfiles aislados, offline, recuperación en contexto n
 fallo de guardado y bloqueo durante carga. Los códecs/tamaños de los dos videos
 reales y el teléfono físico siguen pendientes del usuario. No hay sincronización
 automática. Los archivos personales no forman parte de la publicación.
+
+## Apertura Android: ERR_FAILED, 14 dic
+
+El usuario confirmó la instalación con la notificación App installed y después
+reportó ERR_FAILED al abrir. Se comprobó en el alojamiento que `/index.html`
+responde 307 hacia `/`. El worker anterior guardaba esa respuesta seguida como
+inicio y la devolvía a una navegación: se reprodujo net::ERR_FAILED en Chromium.
+
+Se normaliza la respuesta de inicio en la instalación y al servirla desde caché,
+sin conservar la marca de redirección ni cabeceras de transporte del cuerpo
+original. La página `/recuperar`, fuera de las rutas interceptadas por el worker
+anterior, corrige únicamente el HTML de inicio de esta app y pide una actualización
+sin forzar activación ni recargar sesiones ajenas. No borra cachés de otras apps,
+localStorage, IndexedDB, claves, CVs, fotos, multimedia ni respaldos.
+
+Pruebas: 65 Python, 68 Node y flujos de navegador de la PWA y de reparación.
+El flujo de reparación reprodujo el fallo con el worker anterior, reparó desde
+otra pestaña y verificó la bóveda cifrada exacta, ambos perfiles/CVs/etapas y el
+archivo multimedia cifrado; después activó el arreglo y reabrió sin conexión.
+Falta confirmación del usuario al aplicar el enlace en el teléfono real.
+Las búsquedas diarias de Pro siguen como siguiente paso tras recuperar la apertura.

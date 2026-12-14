@@ -22,3 +22,9 @@ test('updating a scope only removes old shells from the same installation',async
  const {context,handlers}=worker(),removed=[];context.caches={keys:async()=>['radar-pro-shell-%2Fradar-pro%2F-old','radar-pro-shell-%2Fother%2F-old','other-app'],delete:async key=>removed.push(key)};context.self.clients={claim:async()=>{}};
  let activation;handlers.activate({waitUntil:promise=>activation=promise});await activation;assert.deepEqual(removed,['radar-pro-shell-%2Fradar-pro%2F-old']);
 });
+
+test('navigation copy strips a followed redirect while preserving the page and headers',async()=>{
+ const {context}=worker(),response=new Response('synthetic app shell',{headers:{'Content-Type':'text/html','X-Synthetic':'preserved','Content-Encoding':'gzip','Content-Length':'3'}});Object.defineProperty(response,'redirected',{value:true});context.input=response;
+ const result=await vm.runInContext('navigationCopy(input)',context);assert.equal(result.redirected,false);assert.equal(result.status,200);assert.equal(result.headers.get('X-Synthetic'),'preserved');assert.equal(result.headers.has('Content-Encoding'),false);assert.equal(result.headers.has('Content-Length'),false);assert.equal(await result.text(),'synthetic app shell');
+ const ordinary=new Response('ordinary');context.input=ordinary;assert.equal(await vm.runInContext('navigationCopy(input)',context),ordinary);
+});

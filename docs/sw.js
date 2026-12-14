@@ -1,6 +1,6 @@
 'use strict';
 importScripts('public-feed.js');
-const VERSION='20261211-media-1';
+const VERSION='20261214-launch-1';
 const BASE=new URL('./',self.registration.scope);
 const SCOPE_KEY=encodeURIComponent(BASE.pathname);
 const SHELL_PREFIX='radar-pro-shell-'+SCOPE_KEY+'-';
@@ -9,7 +9,20 @@ const PUBLIC_CACHE='radar-pro-public-'+SCOPE_KEY+'-v1';
 const ASSETS=['index.html','theme.js','radar-2.css','intelligence.js','intelligence-ui.js','job-evidence.js','shortlist.js','cv-adaptation.js','application-flow.js','catalog-analysis.js','source-status.js','pro-storage.js','pro-privacy.js','app-install.js','public-feed.js','private-media.js','media-ui.js','manifest.webmanifest','icons/radar-192.png','icons/radar-512.png','icons/radar-maskable-512.png','icons/apple-touch-icon.png'];
 const URLS=ASSETS.map(path=>new URL(path,BASE).href);
 const FEED=new URL('data/vacantes.json',BASE).href;
-self.addEventListener('install',event=>event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(URLS.map(url=>new Request(url,{cache:'reload',credentials:'same-origin'}))))));
+async function navigationCopy(response){
+  // Static hosts may redirect index.html to /. A redirected cached response
+  // cannot answer a navigation with redirect=manual (Chrome ERR_FAILED).
+  if(!response||!response.ok||!response.redirected)return response;
+  const headers=new Headers(response.headers);for(const name of ['content-length','content-encoding','transfer-encoding'])headers.delete(name);
+  return new Response(await response.arrayBuffer(),{status:response.status,statusText:response.statusText,headers});
+}
+async function installShell(){
+  const cache=await caches.open(SHELL_CACHE);
+  await cache.addAll(URLS.map(url=>new Request(url,{cache:'reload',credentials:'same-origin'})));
+  const index=new URL('index.html',BASE).href,cached=await cache.match(index);
+  if(cached?.redirected)await cache.put(index,await navigationCopy(cached));
+}
+self.addEventListener('install',event=>event.waitUntil(installShell()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith(SHELL_PREFIX)&&key!==SHELL_CACHE).map(key=>caches.delete(key)));
   await self.clients.claim();
@@ -46,7 +59,7 @@ self.addEventListener('fetch',event=>{
   // Nunca intercepta bóvedas, respaldos, APIs de IA, tokens ni otros sitios.
   if(clean===FEED){event.respondWith(publicFeed(request,event));return;}
   if(request.mode==='navigate'&&(url.pathname===BASE.pathname||clean===new URL('index.html',BASE).href)){
-    event.respondWith(caches.open(SHELL_CACHE).then(async cache=>(await cache.match(new URL('index.html',BASE).href))||fetch(request)));return;
+    event.respondWith(caches.open(SHELL_CACHE).then(async cache=>{const index=new URL('index.html',BASE).href,cached=await cache.match(index);if(cached)return navigationCopy(cached);return fetch(request);}));return;
   }
   if(URLS.includes(clean))event.respondWith(caches.open(SHELL_CACHE).then(async cache=>(await cache.match(clean))||fetch(request)));
 });
