@@ -21,13 +21,16 @@ def available():
         return False
 
 
-def launch(open_browser=True):
+def launch(open_browser=True, catalog=None):
     if not available():
         with socket.socket() as probe:
             if probe.connect_ex(('127.0.0.1', 8768)) == 0:
                 raise RuntimeError('Otro programa utiliza la dirección de Radar. Ciérralo antes de abrir Pro; no se cambiará el origen de tus datos.')
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
-        subprocess.Popen([sys.executable, '-X', 'utf8', str(ROOT/'tools/servir_pro.py'), '--puerto', '8768'], cwd=ROOT,
+        command = [sys.executable, '-X', 'utf8', str(ROOT/'tools/servir_pro.py'), '--puerto', '8768']
+        if catalog:
+            command.extend(['--vacantes', str(Path(catalog).resolve())])
+        subprocess.Popen(command, cwd=ROOT,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          creationflags=flags, start_new_session=sys.platform != 'win32')
         for _ in range(20):
@@ -44,5 +47,6 @@ def launch(open_browser=True):
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sin-abrir', action='store_true')
+    parser.add_argument('--vacantes', help='Catálogo público de la búsqueda local; nunca un respaldo')
     args=parser.parse_args()
-    launch(not args.sin_abrir)
+    launch(not args.sin_abrir, args.vacantes)

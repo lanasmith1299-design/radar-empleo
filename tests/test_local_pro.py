@@ -14,6 +14,37 @@ spec.loader.exec_module(pro)
 
 
 class LocalProTests(unittest.TestCase):
+    def test_running_server_reads_new_public_catalog_without_changing_origin(self):
+        class QuietHandler(pro.ProHandler):
+            def log_message(self, *args):
+                pass
+        with tempfile.TemporaryDirectory() as directory, patch.object(pro, 'ROOT', Path(directory)):
+            path = Path(directory) / 'test-results/run/vacantes.json'
+            path.parent.mkdir(parents=True)
+            def write(stamp):
+                path.write_text(json.dumps({'actualizado': stamp, 'fuentes': {}, 'vacantes': []}), encoding='utf8')
+            write('first')
+            with pro.ThreadingHTTPServer(('127.0.0.1', 0), pro.partial(QuietHandler, vacancy_path=path)) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    conn = http.client.HTTPConnection('127.0.0.1', server.server_port)
+                    for stamp in ['first', 'second']:
+                        write(stamp)
+                        conn.request('GET', '/data/vacantes.json')
+                        response = conn.getresponse()
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(json.loads(response.read())['actualizado'], stamp)
+                    path.write_text('incomplete update', encoding='utf8')
+                    conn.request('GET', '/data/vacantes.json')
+                    response = conn.getresponse()
+                    self.assertEqual(response.status, 503)
+                    response.read()
+                    conn.close()
+                finally:
+                    server.shutdown()
+                    thread.join()
+
     def test_public_search_path_never_accepts_backup_or_vault(self):
         for path in [ROOT / 'docs/data/boveda.json', ROOT / 'backups/vacantes.json', ROOT / 'test-results/respaldo-radar.json']:
             with self.assertRaises(ValueError):

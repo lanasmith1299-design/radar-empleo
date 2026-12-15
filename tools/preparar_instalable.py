@@ -30,7 +30,7 @@ def build(destination, catalog=None):
     fields={'id','puesto','empresa','fuente','fuentes_detectadas','url','url_original','url_fuente','ubicacion','descripcion','descripcion_completa','descripcion_truncada','pago_texto','pago_min_hora','pago_max_hora','pago_origen','tipo','publicada','publicada_fuente','publicada_original','vista_primera_vez','vista_ultima_vez','revision','intelligence','costos','descubrimiento','tipo_oportunidad','restricciones_mercor','ya_no_aparece','solo_historial'}
     public['vacantes']=[]
     for item in feed['vacantes']:
-        row={key:item[key] for key in fields if key in item}
+        row={key:item[key] for key in fields | {'criterios_version','busqueda_personal','competencia'} if key in item}
         row['perfiles']={pid:{key:p[key] for key in ('estado','motivo','prioridad','filtro') if key in p}
                          for pid,p in item.get('perfiles',{}).items() if pid in ('luz','cristian') and isinstance(p,dict)}
         public['vacantes'].append(row)

@@ -16,6 +16,8 @@ HOSTS = ('remotive.com', 'himalayas.app', 'jobicy.com', 'remoteok.com',
 HOSTS += ('arbeitnow.com', 'jobspresso.co', 'canonical.com', '5ca.com')
 HOSTS += ('mercor.com', 'torre.ai', 'globaltize.com', 'cyberbackercareers.com', 'omniinteractions.com', 'myworkdayjobs.com', 'smartrecruiters.com', 'recruitee.com', 'teamtailor.com')
 ATS_HOSTS += ('mercor.com', 'myworkdayjobs.com', 'smartrecruiters.com', 'recruitee.com', 'teamtailor.com')
+HOSTS += ('careers-page.com', 'jobs.simple.life')
+ATS_HOSTS += ('careers-page.com', 'jobs.simple.life')
 _ORIGINALS = {}
 _HOST_DENIALS = {}
 _PAUSED_HOSTS = {}
@@ -138,7 +140,7 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, file_pointer, code, message, headers, new_url)
 
 
-def inspect_page(page, title):
+def inspect_page(page, title, url=None):
     visible = re.sub(r'<(?:script|style)\b[^>]*>.*?</(?:script|style)>', ' ', page, flags=re.I | re.S)
     text = html.unescape(re.sub(r'<[^>]+>', ' ', visible))
     text = re.sub(r'\s+', ' ', text).lower()
@@ -178,6 +180,20 @@ def inspect_page(page, title):
                     pass
             apply = bool(re.search(r'<form\b|\bapply (?:now|for this (?:job|position))\b|\bsubmit (?:your )?application\b', visible, re.I))
             return {'status': 'accessible', 'identity': 'same_posting', 'application_status': 'accepting' if apply else 'unconfirmed', 'date_posted': node.get('datePosted'), 'reason': 'JobPosting del mismo puesto; ' + ('muestra acceso de postulación, sin enviar el formulario' if apply else 'sin evidencia de que acepte solicitudes')}, node
+    if url and urllib.parse.urlsplit(url).hostname in ('www.careers-page.com', 'careers-page.com'):
+        heading = re.search(r'<h1\b[^>]*>(.*?)</h1>', page, re.I | re.S)
+        body = re.search(r'<div\b[^>]*class=["\'][^"\']*redactor-styles[^"\']*["\'][^>]*>(.*?)</div>', page, re.I | re.S)
+        clean = lambda value: ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', value)).split())
+        expected_apply = urllib.parse.urlsplit(url).path.rstrip('/') + '/apply'
+        apply_urls = [urllib.parse.urlsplit(urllib.parse.urljoin(url, href)) for href in re.findall(r'<a\b[^>]*href=["\']([^"\']+)', page, re.I)]
+        origin = urllib.parse.urlsplit(url)
+        same_apply = any(candidate.scheme == origin.scheme and candidate.netloc == origin.netloc and candidate.path == expected_apply for candidate in apply_urls)
+        if heading and body and clean(heading[1]).casefold() == str(title).strip().casefold() and same_apply and len(clean(body[1]).split()) >= 80:
+            description = body[1]
+            posting = {'@type': 'JobPosting', 'title': clean(heading[1]), 'description': description}
+            if re.search(r'remote\s*\|\s*latam|residing in latam', clean(description), re.I):
+                posting.update(jobLocationType='TELECOMMUTE', applicantLocationRequirements={'name': 'LATAM'})
+            return {'status': 'accessible', 'identity': 'same_posting', 'application_status': 'listed', 'method': 'employer_html', 'reason': 'Título exacto y descripción completa en el portal del empleador; enlace al formulario del mismo puesto presente, sin enviar'}, posting
     if re.search(r'talent (?:pool|network|community)|general application|active pooling|banco de talento', text):
         return {'status': 'unknown', 'application_status': 'talent_pool', 'reason': 'Destino de talento general; no confirma la vacante original'}, None
     if re.search(r'<(?:h1|title)\b', visible, re.I):
@@ -219,7 +235,8 @@ def verify(job, offline=False, depth=0):
                 return dict(status='unknown', reason='Página demasiado grande para comprobación limitada', checked_at=checked, network_requests=requests), None
             encoding = response.headers.get_content_charset() or 'utf8'
             decoded = page.decode(encoding, 'replace')
-            result, posting = inspect_page(decoded, job.get('puesto') or '')
+            final_url = response.geturl()
+            result, posting = inspect_page(decoded, job.get('puesto') or '', final_url)
             organization = posting.get('hiringOrganization', {}) if posting else {}
             actual_company = organization.get('name') if isinstance(organization, dict) else ''
             if actual_company and job.get('empresa'):

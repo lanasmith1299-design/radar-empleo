@@ -12,6 +12,7 @@
 <script src="app-install.js" defer></script>
 <script src="theme.js"></script>
 <script src="public-feed.js"></script>
+<script src="personal-criteria.js"></script>
 <style>
 /* Plan: herramienta de trabajo diario. Tinta verde-petróleo sobre papel frío, ámbar solo para marcar lo urgente.
    Layout: barra superior con perfil + pestañas; cada vista es lista a la izquierda y detalle a la derecha (una columna en móvil). */
@@ -392,7 +393,7 @@ function normalizarStore(s){
     out.sync.perfiles[p.id]={perfil:sm.perfil||0,borrados:{cvs:Object.assign({},bor.cvs||{}),manuales:Object.assign({},bor.manuales||{}),medios:Object.assign({},bor.medios||{})}};
     out.perfiles[p.id]={perfil:Object.assign({},v.perfil,x.perfil||{}),cvs:x.cvs||{},seguimiento:x.seguimiento||{},manuales:x.manuales||{},paquetes:x.paquetes||{},medios:x.medios||{}};
   });
-  out.migraciones=Array.isArray(s.migraciones)?s.migraciones.slice():[]; migrarReglas(out); return out;
+  out.migraciones=Array.isArray(s.migraciones)?s.migraciones.slice():[]; migrarReglas(out); globalThis.RadarPersonalCriteria?.migrate(out); return out;
 }
 const AMPLIO_REGLAS={luz:"- Ampliado (18 nov 2026): también cuenta cualquier puesto back office o no-voz de cualquier industria para el que su experiencia califique: data entry, documentos y expedientes médicos (indexing, processing), pagos y facturación, pedidos, reclamos, verificación y KYC, fraude y disputas, moderación de contenido, anotación y evaluación de IA, transcripción y traducción español-inglés, y soporte por email o tickets. Excluir títulos con \"retrieval\", \"record collection\" o \"intake\" (suelen tener llamadas) y anuncios que digan \"Phones Required\".",cristian:"- Ampliado (18 nov 2026, pedido por Luz): además del soporte por chat y email, también cuenta cualquier puesto back office o no-voz de cualquier industria para el que su experiencia califique: data entry, operaciones de e-commerce (pedidos, devoluciones, reembolsos, catálogo), moderación de contenido y trust & safety, verificación, documentos, anotación y evaluación de IA. Esto reemplaza la exclusión anterior de moderación de contenido y data entry. Para estos puestos no hace falta que el anuncio nombre chat o email, pero siguen excluidas las llamadas. Excluir títulos con \"retrieval\", \"record collection\" o \"intake\"."};
 function migrarReglas(st){ const id='reglas-backoffice-2026-11-18'; if(st.migraciones.includes(id)) return; Object.keys(AMPLIO_REGLAS).forEach(pid=>{ const pf=st.perfiles[pid]&&st.perfiles[pid].perfil; if(!pf) return; const r=String(pf.reglas||''); if(!r.includes('Ampliado (18 nov 2026')) pf.reglas=(r.trim()?r.trim()+'\n':'')+AMPLIO_REGLAS[pid]; }); st.migraciones.push(id); }
@@ -401,7 +402,7 @@ let STORE=cargarStore();
 function guardarStore(){ return Promise.reject(new Error('La protección local no está disponible. No se guardarán datos sin cifrar.')); }
 function PS(pid){ return STORE.perfiles[pid||S.pid]; }
 function base(){ return S.pid; }
-function canalDe(e){ const f=(e.filtro||[]).find(x=>x.regla==='Sin llamadas'); if(!f) return 'desconocido'; return f.resultado==='cumple'?'no-voz':f.resultado==='no cumple'?'voz':'desconocido'; }
+function canalDe(e){ const f=(e.filtro||[]).find(x=>x.regla==='Sin llamadas'); if(!f) return 'desconocido'; return f.resultado==='cumple'?f.detalle?.startsWith('Llamadas administrativas de supervisión:')?'administrativo':'no-voz':f.resultado==='no cumple'?'voz':'desconocido'; }
 function construir(){
   const P=PS(); const seg=P.seguimiento; const out=[];
   ((S.data&&S.data.vacantes)||[]).forEach(v=>{ const e=v.perfiles&&v.perfiles[S.pid]; if(!e) return; const s=seg[v.id]||{}; if(s.oculta) return;
@@ -569,7 +570,7 @@ async function preguntar(key,input,opt){
   }catch(e){ if(opt.propagarError) throw e; errorIA(e); return null; }
   finally{ delete S.busy[key]; render(); }
 }
-function lineaPago(p){ return 'PAGO MÍNIMO: '+(p.pagoMin?('US$'+p.pagoMin+' por hora o su equivalente mensual (× 173.3)'):'no indicado')+'\nPAGO IDEAL (para expectativas salariales y negociación): '+(p.pagoMax?('hasta US$'+p.pagoMax+' por hora'):'no indicado'); }
+function lineaPago(p){ if(p.busquedaVersion==='personal-2026-12-15')return 'BASE FIJA OBJETIVO: USD 1,400-2,500 mensuales por persona; aceptar más. Tarifa por hora solo acredita ingreso mensual con horas semanales garantizadas (tarifa × horas × 52 / 12). Separar variable y OTE.';return 'PAGO MÍNIMO: '+(p.pagoMin?('US$'+p.pagoMin+' por hora o su equivalente mensual (× 173.3)'):'no indicado')+'\nPAGO IDEAL (para expectativas salariales y negociación): '+(p.pagoMax?('hasta US$'+p.pagoMax+' por hora'):'no indicado'); }
 function ctxPerfil(){ const p=P(); return 'PERSONA: '+(p.nombre||nombreP())+'\nREGLAS DE BÚSQUEDA:\n'+(p.reglas||'(sin reglas)')+'\n'+lineaPago(p)+'\nDATOS VERDADEROS FUERA DEL CV:\n'+(p.hechos||'(ninguno)'); }
 function txtVacante(j){ if(!j) return ''; const f=[['Puesto',j.puesto],['Empresa',j.empresa],['Enlace',j.url],['Fuente',j.fuente],['Elegibilidad',j.elegibilidad],['Modalidad',j.modalidad],['Canal',(j.canal||'')+(j.canalDetalle?' — '+j.canalDetalle:'')],['Pago',j.pago],['Contrato',j.contrato],['Horario RD',j.horarioRD],['Funciones',j.funciones],['Requisitos',j.requisitos]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n'); return f+(j.descripcion?'\nDescripción completa del anuncio:\n'+String(j.descripcion).slice(0,18000):''); }
 function cvPrincipal(){ const bases=S.cvs.filter(c=>c.tipo!=='ajustado'); const c=bases.find(c=>c.principal)||bases[0]||S.cvs[0]; return c?c.contenido||'':''; }
@@ -657,7 +658,7 @@ function vVacantesCompartibles(){
 }
 function filtrarJobs(){
   const q=S.q.trim().toLowerCase(); let J=S.jobs.slice();
-  if(S.filtro.startsWith('catalogo:')){const category=S.filtro.slice(9);J=catalogRows().filter(row=>category==='todas'||row.assessment.category===category).map(row=>row.job);} else if(S.filtro==='recomendadas') J=shortlistJobs(); else if(S.filtro==='entrenamiento') J=J.filter(j=>j.etapa==='entrenamiento'); else if(S.filtro==='proceso') J=J.filter(j=>EN_PROCESO.includes(j.etapa)); else if(S.filtro!=='todas') J=J.filter(j=>j.estado===S.filtro);
+  if(S.filtro.startsWith('catalogo:')){const category=S.filtro.slice(9);J=catalogRows().filter(row=>category==='recientes'?catalogRecentCompatible(row):category==='todas'||row.assessment.category===category).map(row=>row.job);} else if(S.filtro==='recomendadas') J=shortlistJobs(); else if(S.filtro==='entrenamiento') J=J.filter(j=>j.etapa==='entrenamiento'); else if(S.filtro==='proceso') J=J.filter(j=>EN_PROCESO.includes(j.etapa)); else if(S.filtro!=='todas') J=J.filter(j=>j.estado===S.filtro);
   if(S.filtro==='excluida'&&S.razonExclusion) J=J.filter(j=>categoriaExclusion(j).id===S.razonExclusion);
   if(S.filtro==='pendiente'&&S.filtroPendiente==='alta') J=J.filter(j=>j.auto==='cumple'&&(j.prioridad||9)<=2);
   if(S.filtro==='pendiente'&&S.filtroPendiente==='dudas') J=J.filter(j=>j.auto==='revisar');
@@ -857,6 +858,7 @@ function vPerfil(){
   '<label class="f" for="pf-titular">Qué busca (una línea)<input type="text" id="pf-titular" data-bind="pf:titular" value="'+esc(dv('pf:titular',p.titular||''))+'"></label>'+
   '<div class="grid2"><label class="f" for="pf-min">Pago mínimo (US$/h)<input type="number" id="pf-min" min="0" step="0.5" data-bind="pf:pagoMin" value="'+esc(dv('pf:pagoMin',p.pagoMin==null?'':p.pagoMin))+'"></label><label class="f" for="pf-max">Pago ideal (US$/h, para negociar)<input type="number" id="pf-max" min="0" step="0.5" data-bind="pf:pagoMax" value="'+esc(dv('pf:pagoMax',p.pagoMax==null?'':p.pagoMax))+'"></label></div>'+
   '<label class="f" for="pf-reglas">Reglas (la IA las aplica al analizar, adaptar CVs y escribir)<textarea id="pf-reglas" data-bind="pf:reglas" style="min-height:220px">'+esc(dv('pf:reglas',p.reglas||''))+'</textarea></label>'+
+  (p.reglasAnterioresBusqueda?'<details><summary>Reglas anteriores conservadas</summary><p class="small">Referencia previa a los criterios del 15 dic; no se aplican a la búsqueda actual.</p><pre style="white-space:pre-wrap">'+esc(p.reglasAnterioresBusqueda)+'</pre></details>':'')+
   '<label class="f" for="pf-hechos">Datos verdaderos que no están en el CV<textarea id="pf-hechos" data-bind="pf:hechos" style="min-height:120px">'+esc(dv('pf:hechos',p.hechos||''))+'</textarea></label>'+
   '<div class="row"><button class="btn primary" type="button" data-act="guardarPerfil">Guardar perfil</button></div>'+
   '<p class="muted small" style="margin:0">Estas reglas son para la IA. Las del buscador diario están en el archivo config/perfiles.json de GitHub.</p></section>'+
@@ -1106,11 +1108,21 @@ async function iniciar(){
   if(!globalThis.RadarProPrivacy){ document.getElementById('app').textContent='No se pudo cargar la protección local. Recarga la página; tus datos guardados no se han modificado.'; return; }
   pedirAlmacenamientoPersistente();
   construir(); render();
-  try{ const url=new URL('data/vacantes.json?t='+Date.now(),document.baseURI),r=await fetch(url,{cache:'no-store'}); S.data=await RadarPublicFeed.read(r,url); S.feedOffline=r.headers.get('X-Radar-Offline')==='1'; if(globalThis.RadarAppInstall){RadarAppInstall.state.catalogOffline=S.feedOffline;RadarAppInstall.refresh();} }
-  catch(e){ S.dataError=String(e.message||e); }
+  await actualizarCatalogoPublico();
   try{ const r=await fetch('data/boveda.json?t='+Date.now(),{cache:'no-store'}); S.vault.remoteExists=r.ok; }catch(e){}
   S.ready=true; construir(); render();
 }
+async function actualizarCatalogoPublico(){
+  if(S.feedRefreshing)return;S.feedRefreshing=true;
+  try{
+    const url=new URL('data/vacantes.json?t='+Date.now(),document.baseURI),r=await fetch(url,{cache:'no-store'}),data=await RadarPublicFeed.read(r,url);
+    if(!data||!Array.isArray(data.vacantes)||!data.fuentes)throw Error('El servidor no entregó un catálogo público válido');
+    S.data=data;S.dataError='';S.feedOffline=r.headers.get('X-Radar-Offline')==='1';
+  }catch(e){S.dataError=String(e.message||e);S.feedOffline=true;}
+  finally{S.feedRefreshing=false;if(globalThis.RadarAppInstall){RadarAppInstall.state.catalogOffline=S.feedOffline;RadarAppInstall.refresh();}if(S.ready){construir();render();}}
+}
+window.addEventListener('online',()=>actualizarCatalogoPublico());
+document.addEventListener('click',event=>{if(event.target.closest('[data-radar-feed-refresh]'))actualizarCatalogoPublico();});
 instalarFotoPerfil();
 if(globalThis.RadarProPrivacy) RadarProPrivacy.install();
 if(globalThis.RadarMediaUI) RadarMediaUI.install();

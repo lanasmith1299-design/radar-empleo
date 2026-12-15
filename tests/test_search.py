@@ -27,7 +27,7 @@ class IntelligenceTests(unittest.TestCase):
                 self.assertEqual(search.main(), 0)
                 self.assertEqual(checker.call_count, 1)
             result = json.loads((root / 'output.json').read_text(encoding='utf8'))
-            self.assertTrue(all(evaluation['estado'] == 'excluida' for evaluation in result['vacantes'][0]['perfiles'].values()))
+            self.assertTrue(all(evaluation['estado'] != 'excluida' for evaluation in result['vacantes'][0]['perfiles'].values()))
             community_feed = json.loads((root / 'comunidad.json').read_text(encoding='utf8'))
             self.assertEqual(len(community_feed['vacantes']), 1)
             self.assertNotIn('perfiles', community_feed['vacantes'][0])
@@ -96,7 +96,7 @@ class IntelligenceTests(unittest.TestCase):
                     for evaluation in job['perfiles'].values():
                         geo = next(rule for rule in evaluation['filtro'] if rule['regla'] == 'Acepta RD')
                         if job['ubicacion'] == 'Worldwide':
-                            self.assertEqual(geo['resultado'], 'no se sabe')
+                            self.assertEqual(geo['resultado'], 'cumple')
                 self.assertEqual(search.main(), 0)
                 second = json.loads(output.read_text(encoding='utf8'))
                 self.assertEqual({job['id'] for job in first['vacantes']}, {job['id'] for job in second['vacantes']})

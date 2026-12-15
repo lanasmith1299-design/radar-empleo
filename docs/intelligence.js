@@ -52,7 +52,9 @@
   function analyze(job,country='DO'){
     const description=job.descripcion_txt||job.descripcion||'',text=normalize((job.puesto||'')+' '+description);
     const category=Object.keys(categories).find(key=>categories[key].some(term=>has(normalize(job.puesto),term)))||'other';
-    return {version:2,experience:experience(description),geography:geography(job.ubicacion||'',description,country),salary:salary(job),category,categoryLabel:labels[category],text};
+    let geo=geography(job.ubicacion||'',description,country);
+    if(country==='DO'&&job.criterios_version==='personal-2026-12-15'&&geo.status==='review'&&!geo.listed?.length&&!/\b(?:must|authorized|authorization|reside|resident)\b/.test(text))geo={...geo,status:'eligible',label:'Región admitida; RD no excluida en el anuncio',evidence:geo.evidence+' · Criterios personales del 15 dic'};
+    return {version:2,experience:experience(description),geography:geo,salary:salary(job),category,categoryLabel:labels[category],text};
   }
   const skills=['excel','google sheets','zendesk','jira','salesforce','intercom','freshdesk','five9','genesys','loanpro','crm','data entry','billing','payroll','accounts receivable','accounts payable','order processing','payment processing','english','spanish','ingles','espanol'];
   function match(job,cv,profile={}){
@@ -63,9 +65,10 @@
     const years=Number(profile.years);
     criteria.push({name:'Experiencia',score:info.experience.level==='none'?1:Number.isFinite(years)&&profile.years!==''&&profile.years!=null&&info.experience.min!=null?(years>=info.experience.min?1:0):null,weight:20,evidence:info.experience.evidence||'Indica años relevantes confirmados; no se infieren de fechas del CV'});
     criteria.push({name:'País / territorio',score:info.geography.status==='eligible'?1:info.geography.status==='ineligible'?0:null,weight:20,evidence:info.geography.label+' · '+info.geography.evidence});
-    criteria.push({name:'Salario',score:info.salary.hourlyMin!=null&&Number(profile.pagoMin)>0?(info.salary.hourlyMin>=Number(profile.pagoMin)?1:0):null,weight:10,evidence:info.salary.hourlyMin!=null?'USD/h mínimo estimado: '+info.salary.hourlyMin.toFixed(2):'Sin mínimo USD/h comparable'});
+    const fixedBase=job.criterios_version==='personal-2026-12-15'&&(job.filtro||[]).find(rule=>rule.regla==='Base fija mensual');
+    criteria.push({name:'Salario',score:fixedBase?(fixedBase.resultado==='cumple'?1:fixedBase.resultado==='no cumple'?0:null):info.salary.hourlyMin!=null&&Number(profile.pagoMin)>0?(info.salary.hourlyMin>=Number(profile.pagoMin)?1:0):null,weight:10,evidence:fixedBase?fixedBase.detalle:info.salary.hourlyMin!=null?'USD/h mínimo estimado: '+info.salary.hourlyMin.toFixed(2):'Sin mínimo USD/h comparable'});
     const channel=(job.filtro||[]).find(rule=>rule.regla==='Sin llamadas');
-    criteria.push({name:'Modalidad no-voz',score:channel?channel.resultado==='cumple'?1:channel.resultado==='no cumple'?0:null:null,weight:10,evidence:channel?.detalle||'Confirmar canales y modalidad en anuncio'});
+    criteria.push({name:'Canales de trabajo',score:channel?channel.resultado==='cumple'?1:channel.resultado==='no cumple'?0:null:null,weight:10,evidence:channel?.detalle||'Confirmar canales y modalidad en anuncio'});
     criteria.push({name:'Formación',score:null,weight:0,evidence:'Revisión manual: el matching léxico no valida títulos ni equivalencias'});
     const known=criteria.filter(item=>item.score!=null),coverage=known.reduce((sum,item)=>sum+item.weight,0);
     return {score:resume.trim()&&coverage?Math.round(known.reduce((sum,item)=>sum+item.score*item.weight,0)/coverage*100):null,coverage,criteria,found,missing,blocked:info.geography.status==='ineligible'};

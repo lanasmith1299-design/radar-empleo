@@ -28,6 +28,7 @@ from verification import ats_url, clean_url, clear_originals, has_original, veri
 from equipment import equipment_policy
 from extra_sources import SourceBatch, build_sources, register
 from community import COMMUNITY_SEARCHES, candidate as community_candidate, original_evidence, public_feed
+from personal_criteria import VERSION as PERSONAL_VERSION, channel as personal_channel, fixed_pay, published_usd_pay
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(RAIZ, "config", "perfiles.json")
@@ -653,7 +654,15 @@ def evaluar(v, perfil, comunes):
         voz = [x for x in voz if x in comunes.get("voz_fuerte", [])]
     # Las obligaciones explícitas no se anulan por un "no phone" en otra sección.
     voz = list(dict.fromkeys(voz + deberes_telefonicos(texto)))
-    if voz:
+    administrative = personal_channel(v, perfil)
+    if administrative:
+        outcome, detail = administrative
+        filtro.append(regla('Sin llamadas', outcome, detail))
+        if outcome == 'no cumple':
+            duras.append('atención telefónica de agente o ventas')
+        elif outcome == 'no se sabe':
+            dudas.append('alcance de las llamadas en supervisión')
+    elif voz:
         filtro.append(regla("Sin llamadas", "no cumple", "Menciona: " + ", ".join(voz[:3])))
         duras.append("incluye llamadas")
     elif canales_orales_dudosos(texto):
@@ -680,6 +689,8 @@ def evaluar(v, perfil, comunes):
         duras.append("país (" + pais_no[0] + ")")
     else:
         geo = geography(v.get("ubicacion"), v.get("descripcion_txt"))
+        if perfil.get('region_amplia_sin_exclusion') and geo['status'] == 'review' and not geo.get('listed') and not re.search(r'\b(?:must|authorized|authorization|reside|resident)\b', texto):
+            geo = dict(geo, status='eligible', evidence=geo['evidence'] + '; región admitida por los criterios personales; RD no excluida en el texto')
         resultado_geo = {'eligible': 'cumple', 'ineligible': 'no cumple'}.get(geo['status'], 'no se sabe')
         filtro.append(regla("Acepta RD", resultado_geo, geo['evidence']))
         if resultado_geo == 'no cumple':
@@ -716,6 +727,13 @@ def evaluar(v, perfil, comunes):
         dudas.append("pago de nivel experto (revisa si pide título)")
 
     # estudios y licencias
+    if perfil.get('pago_min_mensual'):
+        base_pay = fixed_pay(v, perfil['pago_min_mensual'])
+        filtro.append(regla('Base fija mensual', base_pay['resultado'], base_pay['detalle']))
+        if base_pay['resultado'] == 'no cumple':
+            duras.append('base fija inferior al objetivo o solo comisiones')
+        elif base_pay['resultado'] == 'no se sabe':
+            dudas.append('base fija y horas garantizadas por confirmar')
     texto_orig = v["descripcion_txt"]
     completa = v.get("descripcion_completa")
     if completa is None:
@@ -887,6 +905,13 @@ def aplicar_original(v, posting, revision):
         locations = [locations]
     names = [item.get('name') for item in locations if isinstance(item, dict) and item.get('name')]
     v['ubicacion'] = ', '.join(names)
+    if not names:
+        original_text = norm(v['descripcion_txt'])
+        if re.search(r'remote\s*[|–-]?\s*latam|remote.{0,12}latin america|latam.based candidates|residing in latam', original_text):
+            v['ubicacion'] = 'LATAM'
+            revision['location_source'] = 'original'
+        elif re.search(r'worldwide|work from anywhere|anywhere in the world', original_text):
+            v['ubicacion'] = 'Worldwide'
     salary = posting.get('baseSalary') or {}
     v['pago_min_hora'], v['pago_max_hora'], v['pago_texto'] = None, None, ''
     if isinstance(salary, dict) and norm(salary.get('currency')) == 'usd':
@@ -896,6 +921,10 @@ def aplicar_original(v, posting, revision):
             lower, upper = value.get('minValue', value.get('value')), value.get('maxValue', value.get('value'))
             v['pago_min_hora'], v['pago_max_hora'] = _a_hora(lower, period), _a_hora(upper, period)
             v['pago_texto'] = 'USD %s–%s (%s)' % (lower, upper, period)
+    published_pay = published_usd_pay(v['descripcion_txt']) if not v['pago_texto'] else ''
+    if published_pay:
+        v['pago_texto'] = published_pay
+        v['pago_min_hora'], v['pago_max_hora'] = pago_desde_texto(published_pay)
     if not v['pago_texto'] and re.search(r'\busd\b|us\$', v['descripcion_txt'], re.I):
         v['pago_min_hora'], v['pago_max_hora'] = pago_desde_texto(v['descripcion_txt'], exigir_contexto=True)
         v['pago_texto'] = 'USD %s–%s/hour' % (v['pago_min_hora'], v['pago_max_hora']) if v['pago_min_hora'] else ''
@@ -1010,6 +1039,7 @@ def main(fuentes_seleccionadas=None):
         previo = anterior.get(vid, {})
         primera = previo.get("vista_primera_vez") or AHORA.isoformat()
         registro = {
+            'criterios_version': PERSONAL_VERSION if any(p.get('llamadas_administrativas_supervision') for p in perfiles.values()) else None,
             "intelligence": analyze(v),
             "tipo_oportunidad": v.get("tipo_oportunidad", "vacante"),
             "restricciones_mercor": v.get("restricciones_mercor"),

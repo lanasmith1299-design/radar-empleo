@@ -21,6 +21,7 @@ def build(destination, protegido=False):
     if destination.exists():
         raise ValueError('El destino debe ser nuevo para evitar mezclar datos')
     html = (ROOT / 'docs/index.html').read_text(encoding='utf-8')
+    html = html.replace('<script src="personal-criteria.js"></script>\n', '')
     html = re.sub(r'<link rel="(?:manifest|apple-touch-icon)"[^>]*>\n|<script src="app-install.js" defer></script>\n', '', html)
     html = html.replace('<aside id="radar-app-controls" class="app-controls" aria-label="Instalación y conexión" hidden></aside>\n', '')
     if not protegido:
@@ -110,6 +111,8 @@ def build(destination, protegido=False):
     (destination / 'index.html').write_text(html, encoding='utf-8')
     for asset in ASSETS + (('pro-storage.js', 'pro-privacy.js') if protegido else ()):
         content = (ROOT / 'docs' / asset).read_text(encoding='utf-8')
+        if asset == 'intelligence-ui.js':
+            content = content.replace('Luz y Cristian:', 'Perfiles ficticios:')
         if asset == 'shortlist.js':
             content = content.replace("'Anuncio identificado automáticamente; confirma el formulario al decidir postular.'", "'SIMULACIÓN: sin comprobación real.'")
         (destination / asset).write_text(content, encoding='utf-8')

@@ -17,6 +17,18 @@ function shortlistAssessment(job,options={}){
   if(cost.status==='blocked')return {ready:false,reason:'Requiere gastos adelantados del candidato'};
   if(['talent_pool','different_or_general'].includes(raw.revision?.application_status))return {ready:false,reason:'El destino es otro puesto o un banco de talento'};
   if(job.estado!=='verificada'&&cost.status!=='confirmed')return {ready:false,reason:'Cero gastos iniciales sin confirmar'};
+  if(raw.criterios_version==='personal-2026-12-15'&&job.estado!=='verificada'){
+    const published=Date.parse(raw.publicada_original||raw.revision?.date_posted||raw.publicada_fuente||raw.publicada||'');
+    if(!Number.isFinite(published))return {ready:false,reason:'Fecha original de publicación sin confirmar para la búsqueda urgente'};
+    if(published>Date.now()+300000)return {ready:false,reason:'Fecha de publicación futura; necesita confirmación'};
+    if(Date.now()-published>7*86400000)return {ready:false,reason:'Fuera del lote reciente de 7 días; conservada con su fecha real'};
+    if(/linkedin/i.test(raw.fuente||'')||/linkedin\.com\//i.test(raw.url_fuente||raw.url||'')){
+      const count=raw.competencia?.cantidad;
+      const observed=Date.parse(raw.competencia?.observado_en||'');
+      if(!Number.isInteger(count)||!Number.isFinite(observed)||observed>Date.now()+300000||Date.now()-observed>86400000)return {ready:false,reason:'Competencia en LinkedIn no verificable o desactualizada; fuera del lote principal'};
+      if(count>50)return {ready:false,reason:'Más de 50 solicitudes visibles; fuera del lote principal'};
+    }
+  }
   const first=Date.parse(raw.vista_primera_vez||job.creada||'');
   if(Number.isFinite(first)&&Date.now()-first>10*86400000&&job.estado!=='verificada')return {ready:false,reason:'Fuera de la ventana de novedades; conservada en historial'};
   if(info.geography.status!=='eligible')return {ready:false,reason:info.geography.label};
@@ -27,7 +39,8 @@ function shortlistAssessment(job,options={}){
     if(raw.revision.remote_source!=='original')return {ready:false,reason:'Modalidad totalmente remota sin confirmar en la publicación original'};
     if((raw.perfiles?.[S.pid]?.estado||job.auto)!=='cumple')return {ready:false,reason:'Las reglas individuales aún tienen dudas'};
     if(!job.descripcionCompleta||job.descripcionTruncada)return {ready:false,reason:'Descripción insuficiente para preseleccionar'};
-    if(job.canal!=='no-voz')return {ready:false,reason:'Canales de trabajo no confirmados'};
+    if(!['no-voz','administrativo'].includes(job.canal))return {ready:false,reason:'Canales de trabajo no confirmados'};
+    if(raw.criterios_version==='personal-2026-12-15'&&!(raw.perfiles?.[S.pid]?.filtro||[]).some(rule=>rule.regla==='Base fija mensual'&&rule.resultado==='cumple'))return {ready:false,reason:'Base fija objetivo de US$1,400/mes sin confirmar'};
     if(Number(P().pagoMin)>0&&(info.salary.hourlyMin==null||info.salary.hourlyMin<Number(P().pagoMin)))return {ready:false,reason:'Mínimo salarial no confirmado'};
   }
   if(info.experience.min!=null&&intelligenceState().years==='')return {ready:false,reason:'Falta confirmar años relevantes para este requisito'};

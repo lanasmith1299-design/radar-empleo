@@ -60,6 +60,8 @@ def reanalyze(catalogs, config, on_progress=None):
             raw['pago_origen'] = 'texto' if raw['pago_max_hora'] else None
         raw.setdefault('descripcion_completa', len(raw['descripcion_txt'].split()) >= 80)
         item['perfiles'] = {pid: evaluate(raw, profile, config['comunes']) for pid, profile in config['perfiles'].items()}
+        if any(profile.get('criterios_version') == buscar.PERSONAL_VERSION for profile in config['perfiles'].values()):
+            item['criterios_version'] = buscar.PERSONAL_VERSION
         if item.get('revision', {}).get('status') == 'closed':
             for evaluation in item['perfiles'].values():
                 evaluation.update(estado='excluida', prioridad=4, motivo='El anuncio original indica que está cerrado')

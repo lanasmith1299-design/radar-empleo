@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ('index.html', 'theme.js', 'radar-2.css', 'intelligence.js',
+ASSETS = ('index.html', 'theme.js', 'radar-2.css', 'intelligence.js', 'personal-criteria.js',
           'intelligence-ui.js', 'job-evidence.js', 'shortlist.js', 'source-status.js',
           'cv-adaptation.js', 'application-flow.js', 'catalog-analysis.js', 'pro-storage.js', 'pro-privacy.js',
           'app-install.js', 'public-feed.js', 'private-media.js', 'media-ui.js', 'recuperar.html', 'launch-recovery.js', 'sw.js', 'manifest.webmanifest', 'icons/radar-192.png',
@@ -46,8 +46,9 @@ def public_data(path):
 
 
 class ProHandler(BaseHTTPRequestHandler):
-    def __init__(self, *args, vacancy_data=None, **kwargs):
+    def __init__(self, *args, vacancy_data=None, vacancy_path=None, **kwargs):
         self.vacancy_data = vacancy_data
+        self.vacancy_path = vacancy_path
         super().__init__(*args, **kwargs)
 
     def send_resource(self, head=False):
@@ -57,6 +58,12 @@ class ProHandler(BaseHTTPRequestHandler):
         elif path.lstrip('/') in ASSETS:
             name = path[1:]
         elif path == '/data/vacantes.json':
+            if self.vacancy_path:
+                try:
+                    return self.resource(public_data(self.vacancy_path), 'application/json; charset=utf-8', head)
+                except (OSError, ValueError, KeyError):
+                    self.send_error(503, 'El catalogo se esta actualizando; conserva la copia guardada')
+                    return
             body = self.vacancy_data
             if body is None:
                 body = (ROOT / 'docs/data/vacantes.json').read_bytes()
@@ -92,7 +99,7 @@ def main():
     parser.add_argument('--vacantes', help='Resultado público en test-results; no un respaldo')
     args = parser.parse_args()
     data = public_data(args.vacantes) if args.vacantes else None
-    handler = partial(ProHandler, vacancy_data=data)
+    handler = partial(ProHandler, vacancy_data=data, vacancy_path=Path(args.vacantes).resolve() if args.vacantes else None)
     with ThreadingHTTPServer(('127.0.0.1', args.puerto), handler) as server:
         print(f'Radar Pro local: http://127.0.0.1:{args.puerto}/ (solo esta PC)', flush=True)
         try:

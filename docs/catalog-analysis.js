@@ -1,6 +1,11 @@
 'use strict';
 const catalogCategories={listas:'Listas para decidir',compatibles:'Pasan reglas preliminares',datos:'Información por confirmar',manuales:'Revisión manual guardada',excluidas:'Descartadas con motivo',cerradas:'Original cerrado',talento:'Bancos de talento',proceso:'En seguimiento'};
 let catalogAnalysisCache=null;
+function catalogRecentCompatible(row){
+  if(!['listas','compatibles'].includes(row.assessment.category))return false;
+  const raw=intelligenceJob(row.job),published=Date.parse(raw.publicada_original||raw.revision?.date_posted||raw.publicada_fuente||raw.publicada||'');
+  return Number.isFinite(published)&&published<=Date.now()+300000&&Date.now()-published<=7*86400000;
+}
 const catalogDefaults=new Set();
 function scrollVacancySection(id,focus=false){
   const element=document.getElementById(id);if(!element)return;
@@ -14,7 +19,7 @@ function focusVacancyResults(){
 }
 function vVacancyResultsHeading(count){
   const legacy={recomendadas:'Preseleccionadas',verificada:'Verificadas por ti',pendiente:'Información pendiente',excluida:'Descartadas',proceso:'Mis postulaciones',entrenamiento:'En entrenamiento',todas:'Historial completo'};
-  const label=S.filtro.startsWith('catalogo:')?(catalogCategories[S.filtro.slice(9)]||'Catálogo completo'):(legacy[S.filtro]||'Vacantes');
+  const label=S.filtro==='catalogo:recientes'?'Compatibles recientes · comprobaciones pendientes':S.filtro.startsWith('catalogo:')?(catalogCategories[S.filtro.slice(9)]||'Catálogo completo'):(legacy[S.filtro]||'Vacantes');
   return '<div class="row between results-heading"><div><h2 id="vacancy-results-title" tabindex="-1">'+esc(label)+' · '+esc(nombreP())+'</h2><p class="small" role="status">'+count+' '+(count===1?'resultado':'resultados')+' con los filtros actuales</p></div><button class="btn small" type="button" data-catalog-top>Volver a las categorías</button></div><p class="muted small">El porcentaje indica compatibilidad estimada con tu CV, no probabilidad de respuesta ni contratación. El orden recomendado combina encaje, cobertura de datos, país y comprobación del original.</p>';
 }
 function catalogAssessment(job){

@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'buscador'))
 search = importlib.import_module('buscar')
 proof = importlib.import_module('verification')
 extra = importlib.import_module('extra_sources')
-BODY = 'No upfront costs. Fully remote. No experience required. English and Spanish. Email and tickets. USD 20/hour. '+ 'Maintain accurate records and process billing documents in Excel with attention to detail. '*12
+BODY = 'No upfront costs. Fully remote. No experience required. English and Spanish. Email and tickets. USD 20/hour. Guaranteed 40 hours per week. '+ 'Maintain accurate records and process billing documents in Excel with attention to detail. '*12
 
 
 def job(company, location='Dominican Republic', url=None):
@@ -30,7 +30,7 @@ class PriorityTests(unittest.TestCase):
         self.config = json.loads(Path(search.CONFIG).read_text(encoding='utf8'))
 
     def test_promising_before_uncertain_without_losing_source_ties_or_records(self):
-        raw = [job('uncertain', 'LATAM'), job('first'), job('second')]
+        raw = [job('uncertain', 'Not specified'), job('first'), job('second')]
         plan = search.planificar_revision(copy.deepcopy(raw), self.config['perfiles'], self.config['comunes'], 10)
         self.assertEqual([row[0]['empresa'] for row in plan], ['first', 'second', 'uncertain'])
         self.assertEqual(len(raw), len(plan))
@@ -42,7 +42,7 @@ class PriorityTests(unittest.TestCase):
         posting = {'title': 'Billing Specialist', 'description': BODY,
                    'jobLocationType': 'TELECOMMUTE', 'applicantLocationRequirements': {'name': 'Dominican Republic'},
                    'baseSalary': {'currency': 'USD', 'value': {'unitText': 'HOUR', 'minValue': 20, 'maxValue': 25}}}
-        with tempfile.TemporaryDirectory() as directory, patch.object(search, 'fuente_himalayas', return_value=[job('uncertain', 'LATAM'), job('promising', url=source_link)]), \
+        with tempfile.TemporaryDirectory() as directory, patch.object(search, 'fuente_himalayas', return_value=[job('uncertain', 'Not specified'), job('promising', url=source_link)]), \
              patch.object(search, 'SALIDA', str(Path(directory)/'vacantes.json')), \
              patch.object(search, 'FIXTURES', None), patch.object(search, 'avisar'), \
              patch.object(search, 'verify', return_value=({'status': 'accessible', 'url': original_link, 'network_requests': 1}, posting)) as checker, \
